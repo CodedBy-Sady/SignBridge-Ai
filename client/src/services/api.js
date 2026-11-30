@@ -1,15 +1,32 @@
 import axios from 'axios';
 
+/**
+ * Returns dynamic API Base URL.
+ * Supports custom server IP (useful for mobile APK testing over LAN)
+ * or defaults to Vite proxy '/api'.
+ */
+export const getBaseURL = () => {
+  if (typeof window !== 'undefined') {
+    const customUrl = localStorage.getItem('signbridge_backend_url');
+    if (customUrl && customUrl.trim()) {
+      return customUrl.trim().replace(/\/+$/, '') + '/api';
+    }
+  }
+  return import.meta.env.VITE_API_URL || '/api';
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: getBaseURL(),
+  timeout: 8000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request Interceptor: Attach JWT Token
+// Request Interceptor: Attach JWT Token & Dynamic Base URL
 api.interceptors.request.use(
   (config) => {
+    config.baseURL = getBaseURL();
     const token = localStorage.getItem('signbridge_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -55,4 +72,3 @@ export const aiAPI = {
 };
 
 export default api;
-
