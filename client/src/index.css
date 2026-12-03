@@ -6,12 +6,14 @@
   :root {
     --font-size-scale: 1rem;
 
-    /* SignBridge Redesign Design Tokens */
+    /* SignBridge AI Shared Theme Variables (Light Blue & White + Navy Hero/Footer) */
     --sb-ink: #0F172A;
     --sb-muted: #475569;
     --sb-line: #E1E7FB;
     --sb-surface: #F5F7FF;
     --sb-white: #FFFFFF;
+    --sb-bg: #F5F7FF;
+    --sb-bg-elevated: #FFFFFF;
     --sb-night: #070B1A;
     --sb-night-2: #0B1020;
     --sb-panel: #0B1124;
@@ -22,16 +24,22 @@
     --sb-teal-light: #5EEAD4;
     --sb-blue-light: #8FB0FF;
     --sb-violet-light: #B79CFF;
-    --sb-slate-300: #CBD5E1;
-    --sb-slate-400: #94A3B8;
 
     --sb-primary-gradient: linear-gradient(135deg, #2F55E6, #6B3FE0);
+    --sb-accent-gradient: linear-gradient(135deg, #2F55E6 0%, #4F46E5 55%, #6B3FE0 100%);
     --sb-cta-gradient: radial-gradient(800px 420px at 20% 0%, rgba(79,124,255,.4), transparent 60%), radial-gradient(800px 420px at 85% 100%, rgba(34,211,197,.25), transparent 60%), linear-gradient(135deg, #1B2A8F, #4A2BB8);
-    --sb-hero-bg: radial-gradient(900px 480px at 15% -10%, rgba(79,124,255,.35), transparent 60%), radial-gradient(800px 460px at 92% 10%, rgba(139,92,246,.30), transparent 60%), radial-gradient(700px 420px at 50% 115%, rgba(34,211,197,.20), transparent 60%), #070B1A;
+    --sb-glow-bg:
+      radial-gradient(900px 480px at 15% -10%, rgba(79, 124, 255, 0.28), transparent 60%),
+      radial-gradient(800px 460px at 92% 10%, rgba(139, 92, 246, 0.22), transparent 60%),
+      radial-gradient(700px 420px at 50% 115%, rgba(34, 211, 197, 0.14), transparent 60%),
+      #070B1A;
+    --sb-section-alt-bg: #F5F7FF;
   }
 
   html {
     scroll-behavior: smooth;
+    background-color: #f8fafc;
+    color: var(--sb-ink);
   }
 
   [id] {
@@ -39,22 +47,15 @@
   }
 
   body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, "Noto Sans Bengali", sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     min-height: 100vh;
     background-color: #f8fafc;
-    color: #0f172a;
+    color: var(--sb-ink);
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
 
-  /* High contrast / Dark mode styling */
-  .theme-high-contrast, .dark {
-    --sb-ink: #F8FAFC;
-    --sb-muted: #CBD5E1;
-    --sb-line: #1E293B;
-    --sb-surface: #0B1020;
-    --sb-white: #0F172A;
-  }
-
+  /* High contrast accessibility mode */
   .theme-high-contrast {
     background-color: #050505 !important;
     color: #ffffff !important;
@@ -66,14 +67,20 @@
   }
 
   .theme-high-contrast .bg-slate-50,
-  .theme-high-contrast .bg-slate-100 {
+  .theme-high-contrast .bg-slate-100,
+  .theme-high-contrast .bg-\[\#F5F7FF\] {
     background-color: #1c1c1c !important;
     border-color: #4b5563 !important;
   }
 
   .theme-high-contrast .text-slate-600,
-  .theme-high-contrast .text-slate-500 {
+  .theme-high-contrast .text-slate-500,
+  .theme-high-contrast .text-\[\#475569\] {
     color: #e2e8f0 !important;
+  }
+
+  .theme-high-contrast .text-\[\#B4B9DC\] {
+    color: #E2E8F0 !important;
   }
 
   .theme-high-contrast a,
@@ -83,11 +90,11 @@
 
   /* Accessibility Font Size Scales */
   .text-scale-large {
-    font-size: 1.15em;
+    font-size: 1.12em;
   }
 
   .text-scale-xlarge {
-    font-size: 1.3em;
+    font-size: 1.24em;
   }
 
   /* Accessible focus indicators conforming to WCAG 2.1 AA */
@@ -95,15 +102,11 @@
     outline: 3px solid #2563eb !important;
     outline-offset: 2px !important;
   }
-
-  .theme-high-contrast *:focus-visible {
-    outline: 3px solid #38bdf8 !important;
-  }
 }
 
 /* Typography helper classes */
 .font-display {
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
 }
 
 .font-mono-token {
@@ -114,7 +117,25 @@
   text-wrap: balance;
 }
 
-/* Gradient text utility */
+/* Design System Helpers */
+.sb-page-bg {
+  background-color: #070B1A;
+  background-image: var(--sb-glow-bg);
+}
+
+.sb-light-page-bg {
+  background: linear-gradient(135deg, #F5F7FF 0%, #FFFFFF 52%, #EEF6FF 100%);
+}
+
+.sb-section-alt {
+  background-color: #F5F7FF;
+}
+
+.sb-surface {
+  background-color: #FFFFFF;
+  border: 1px solid #E1E7FB;
+}
+
 .sb-gradient-text {
   background: linear-gradient(90deg, #7DA2FF 0%, #B79CFF 50%, #5EEAD4 100%);
   -webkit-background-clip: text;
@@ -122,16 +143,27 @@
   color: transparent;
 }
 
+.sb-accent-btn {
+  background: linear-gradient(135deg, #2F55E6, #6B3FE0);
+  color: #FFFFFF;
+  box-shadow: 0 12px 32px -12px rgba(47, 85, 230, 0.55);
+}
+
+.sb-accent-btn:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 16px 38px -10px rgba(47, 85, 230, 0.65);
+}
+
 .sb-btn-glow {
-  box-shadow: 0 16px 40px -12px rgba(99,102,241,.9);
+  box-shadow: 0 16px 40px -12px rgba(99, 102, 241, 0.75);
 }
 
 .sb-logo-glow {
-  box-shadow: 0 8px 24px -8px rgba(99,102,241,.8);
+  box-shadow: 0 8px 24px -8px rgba(99, 102, 241, 0.75);
 }
 
 .sb-card-shadow {
-  box-shadow: 0 30px 60px -36px rgba(79,70,229,.35);
+  box-shadow: 0 30px 60px -36px rgba(79, 70, 229, 0.25);
 }
 
 /* Hero Bridge Scene Animations */
@@ -166,37 +198,36 @@
   animation-delay: 1.2s;
 }
 
-.sb-scene .snd1 {
-  animation: sbSnd 1.6s ease-in-out infinite;
-}
+.sb-scene .snd1 { animation: sbSnd 1.6s ease-in-out infinite; }
+.sb-scene .snd2 { animation: sbSnd 1.6s ease-in-out infinite; animation-delay: .25s; }
+.sb-scene .snd3 { animation: sbSnd 1.6s ease-in-out infinite; animation-delay: .5s; }
 
-.sb-scene .snd2 {
-  animation: sbSnd 1.6s ease-in-out infinite;
-  animation-delay: .25s;
-}
-
-.sb-scene .snd3 {
-  animation: sbSnd 1.6s ease-in-out infinite;
-  animation-delay: .5s;
-}
-
-.sb-scene .chipL {
-  animation: sbChip 9s ease-in-out infinite;
-}
-
-.sb-scene .chipR {
-  animation: sbChip 9s ease-in-out infinite;
-  animation-delay: 2.2s;
-}
-
-.sb-scene .bob {
-  animation: sbBob 4s ease-in-out infinite;
-}
-
+.sb-scene .chipL { animation: sbChip 9s ease-in-out infinite; }
+.sb-scene .chipR { animation: sbChip 9s ease-in-out infinite; animation-delay: 2.2s; }
+.sb-scene .bob { animation: sbBob 4s ease-in-out infinite; }
 .sb-scene .eq {
   transform-box: fill-box;
   transform-origin: bottom;
   animation: sbEq 1.1s ease-in-out infinite;
+}
+
+/* Waveform bars (Hero Demo button & Demo step 3) */
+.sb-wave-bar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sbWaveBar 1.2s ease-in-out infinite;
+}
+.sb-wave-bar-2 { animation-delay: 0.15s; }
+.sb-wave-bar-3 { animation-delay: 0.3s; }
+.sb-wave-bar-4 { animation-delay: 0.45s; }
+.sb-wave-bar-5 { animation-delay: 0.6s; }
+
+/* Modal backdrop floating hand-landmark art */
+.sb-float-slow {
+  animation: sbFloatSlow 11s ease-in-out infinite;
+}
+.sb-float-slow-alt {
+  animation: sbFloatSlowAlt 13s ease-in-out infinite;
 }
 
 @keyframes sbWave {
@@ -234,7 +265,30 @@
   50% { transform: scaleY(1); }
 }
 
+@keyframes sbWaveBar {
+  0%, 100% { transform: scaleY(0.45); opacity: 0.7; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes sbFloatSlow {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, -10px, 0) rotate(2deg); }
+}
+
+@keyframes sbFloatSlowAlt {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(0, 10px, 0) rotate(-2deg); }
+}
+
+/* Reduced Motion Respect */
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .sb-scene .wave,
   .sb-scene .wave2,
   .sb-scene .flow,
@@ -246,12 +300,15 @@
   .sb-scene .chipL,
   .sb-scene .chipR,
   .sb-scene .bob,
-  .sb-scene .eq {
+  .sb-scene .eq,
+  .sb-wave-bar,
+  .sb-float-slow,
+  .sb-float-slow-alt {
     animation: none !important;
   }
 }
 
-/* Custom scrollbar for transcripts */
+/* Custom light scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -269,9 +326,9 @@
 
 /* Visual Flash effect for deaf accessibility notifications */
 @keyframes visualAlertFlash {
-  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); }
-  50% { box-shadow: 0 0 0 20px rgba(37, 99, 235, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0.7); }
+  50% { box-shadow: 0 0 0 20px rgba(94, 234, 212, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(94, 234, 212, 0); }
 }
 
 .visual-alert-active {
@@ -290,9 +347,9 @@
 }
 
 .animate-modal-entry {
-  animation: modalSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: modalSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-smooth-expand {
-  animation: smoothExpand 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: smoothExpand 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

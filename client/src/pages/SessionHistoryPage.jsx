@@ -92,25 +92,26 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-6 bg-slate-50">
-        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200 shadow-xl text-center space-y-5">
-          <div className="w-16 h-16 rounded-3xl bg-brand-50 text-brand-600 mx-auto flex items-center justify-center shadow-xs">
+      <main id="main-content" className="min-h-[calc(100vh-78px)] sb-light-page-bg flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#E1E7FB] shadow-xl text-center space-y-5">
+          <div className="w-16 h-16 rounded-3xl bg-[#EEF0FF] text-[#2F55E6] mx-auto flex items-center justify-center shadow-xs">
             <Lock className="w-8 h-8" />
           </div>
 
           <div className="space-y-1.5">
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+            <h2 className="text-2xl font-black text-[#0F172A] tracking-tight">
               Sign In to View Archives
             </h2>
-            <p className="text-xs text-slate-600 leading-relaxed max-w-sm mx-auto">
+            <p className="text-xs text-[#475569] leading-relaxed max-w-sm mx-auto">
               Please sign in with your email or Google account to access your saved transcripts and session history.
             </p>
           </div>
 
           <div className="pt-2 space-y-2.5">
             <button
+              type="button"
               onClick={() => onOpenAuth ? onOpenAuth('login') : navigate('/login')}
-              className="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md shadow-brand-500/25 transition-all flex items-center justify-center gap-2"
+              className="w-full py-3.5 px-4 rounded-2xl sb-accent-btn font-extrabold text-sm transition-all flex items-center justify-center gap-2"
             >
               <LogIn className="w-4 h-4" />
               <span>Sign In to Your Account</span>
@@ -124,41 +125,36 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <main id="main-content" className="min-h-[calc(100vh-78px)] bg-[#F5F7FF] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        
-        {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 flex items-center gap-2.5">
-              <History className="w-7 h-7 text-brand-600" />
+            <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] flex items-center gap-2.5">
+              <History className="w-7 h-7 text-[#2F55E6]" />
               <span>Session History & Transcripts</span>
             </h1>
-            <p className="text-sm text-slate-600 mt-1">
+            <p className="text-sm text-[#475569] mt-1">
               Archived dialogues, two-way speech transcripts, and sign language translations.
             </p>
           </div>
 
           <Link
             to="/communicate"
-            className="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition-all flex items-center gap-2"
+            className="px-4 py-2.5 rounded-xl sb-accent-btn font-bold text-sm transition-all flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>New Live Dialogue</span>
           </Link>
         </div>
 
-        {/* Master-Detail Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
-          {/* Sessions List */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-slate-100 bg-slate-50 font-bold text-xs text-slate-700 uppercase tracking-wider">
+          <div className="bg-white rounded-2xl border border-[#E1E7FB] shadow-sm overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-[#E1E7FB] bg-[#F5F7FF] font-bold text-xs text-slate-700 uppercase tracking-wider">
               Recorded Dialogues ({sessions.length})
             </div>
 
@@ -173,11 +169,12 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
                   return (
                     <button
                       key={sess.id}
+                      type="button"
                       onClick={() => handleSelectSession(sess)}
                       className={`w-full p-4 text-left transition-colors flex items-center justify-between ${
                         isSelected
-                          ? 'bg-brand-50/70 border-l-4 border-brand-600'
-                          : 'hover:bg-slate-50'
+                          ? 'bg-[#EEF0FF] border-l-4 border-[#2F55E6]'
+                          : 'hover:bg-[#F5F7FF]'
                       }`}
                     >
                       <div className="space-y-1">
@@ -199,11 +196,10 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
             </div>
           </div>
 
-          {/* Transcript Detail View */}
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E1E7FB] shadow-sm overflow-hidden flex flex-col">
             {selectedSession ? (
               <>
-                <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div className="p-4 sm:p-5 border-b border-[#E1E7FB] flex items-center justify-between bg-[#F5F7FF] gap-3">
                   <div>
                     <h3 className="text-base font-extrabold text-slate-900">
                       {selectedSession.title}
@@ -214,15 +210,15 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
                   </div>
 
                   <button
+                    type="button"
                     onClick={handleExportText}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download TXT</span>
                   </button>
                 </div>
 
-                {/* Transcript Scroll Area */}
                 <div className="p-6 overflow-y-auto max-h-[540px] space-y-4">
                   {sessionMessages.map((msg, i) => {
                     const isDeaf = msg.sender_role === 'deaf_user';
@@ -233,15 +229,15 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
                         key={msg.id || i}
                         className={`p-4 rounded-xl border ${
                           isDeaf
-                            ? 'bg-brand-50/40 border-brand-200'
+                            ? 'bg-[#EEF0FF]/60 border-[#D9DDFB]'
                             : isHearing
-                            ? 'bg-emerald-50/40 border-emerald-200'
+                            ? 'bg-emerald-50/50 border-emerald-200'
                             : 'bg-slate-50 border-slate-200 text-slate-500'
                         }`}
                       >
                         <div className="flex items-center justify-between text-xs font-bold mb-1">
                           <span className={isDeaf ? 'text-brand-800' : 'text-emerald-800'}>
-                            {isDeaf ? '👋 Deaf User (Sign-to-Speech)' : isHearing ? '🎙️ Hearing User (Voice STT)' : '⚙️ System'}
+                            {isDeaf ? 'Deaf Signer (Sign-to-Speech)' : isHearing ? 'Hearing Speaker (Voice STT)' : 'System'}
                           </span>
                           <span className="text-[11px] font-normal text-slate-400">
                             {new Date(msg.timestamp).toLocaleTimeString()}
@@ -268,11 +264,9 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
               </div>
             )}
           </div>
-
         </div>
-
       </div>
-    </div>
+    </main>
   );
 };
 

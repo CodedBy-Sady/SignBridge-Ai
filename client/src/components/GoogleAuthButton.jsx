@@ -5,6 +5,7 @@ import { ShieldCheck, Loader2 } from 'lucide-react';
 export const GoogleAuthButton = ({
   mode = 'login',
   role = 'deaf_user',
+  theme = 'light',
   onSuccess,
   onError,
   disabled = false,
@@ -81,23 +82,29 @@ export const GoogleAuthButton = ({
 
   const buttonText = mode === 'login' ? 'Sign in with Google' : 'Sign up with Google';
 
+  const isDark = theme === 'dark';
+
   return (
     <div className="w-full">
       <button
         type="button"
         onClick={handleClick}
         disabled={disabled || isProcessing}
-        className="w-full relative flex items-center justify-center gap-3.5 py-3.5 px-5 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-bold text-sm shadow-xs hover:shadow-sm hover:border-slate-300 transition-all duration-200 group disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-slate-300/60"
+        className={`w-full relative flex items-center justify-center gap-3.5 py-3.5 px-5 rounded-2xl border font-bold text-sm transition-all duration-200 group disabled:opacity-60 disabled:cursor-not-allowed ${
+          isDark
+            ? 'border-white/15 bg-[var(--sb-bg)] hover:bg-[var(--sb-surface-elevated)] hover:border-[#5EEAD4]/50 text-white'
+            : 'border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 shadow-xs hover:shadow-sm hover:border-slate-300'
+        }`}
       >
         {isProcessing ? (
-          <div className="flex items-center gap-2.5 text-slate-600">
-            <Loader2 className="w-4 h-4 animate-spin text-brand-600" />
+          <div className={`flex items-center gap-2.5 ${isDark ? 'text-[#B4B9DC]' : 'text-slate-600'}`}>
+            <Loader2 className="w-4 h-4 animate-spin text-[#5EEAD4]" />
             <span className="font-semibold text-xs sm:text-sm">Connecting with Google...</span>
           </div>
         ) : (
           <>
             <div className="w-5 h-5 shrink-0 flex items-center justify-center transition-transform group-hover:scale-105 duration-200">
-              <svg className="w-full h-full" viewBox="0 0 24 24">
+              <svg className="w-full h-full" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   fill="#4285F4"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -117,15 +124,21 @@ export const GoogleAuthButton = ({
               </svg>
             </div>
 
-            <span className="text-slate-800 text-sm tracking-normal">
+            <span className={`text-sm tracking-normal ${isDark ? 'text-white' : 'text-slate-800'}`}>
               {buttonText}
             </span>
           </>
         )}
       </button>
 
+<<<<<<< HEAD
       <div className="flex items-center justify-center gap-1.5 mt-2.5 text-[11px] text-slate-400">
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+=======
+      {/* Subtle OAuth 2.0 Verification Badge */}
+      <div className={`flex items-center justify-center gap-1.5 mt-2.5 text-[11px] ${isDark ? 'text-[#B4B9DC]/80' : 'text-slate-400'}`}>
+        <ShieldCheck className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" />
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
         <span>Verified Google OAuth 2.0 Authentication</span>
       </div>
     </div>

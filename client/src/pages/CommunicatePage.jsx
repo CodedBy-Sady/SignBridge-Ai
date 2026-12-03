@@ -1,20 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { 
-  Hand, 
-  Mic, 
-  MessageSquare, 
-  LogOut, 
-  Sparkles, 
-  Clock, 
-  CheckCircle, 
-  Download, 
-  AlertCircle,
-  Split,
-  Lock,
-  LogIn
-} from 'lucide-react';
+import { LogOut, Lock, LogIn } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { sessionAPI } from '../services/api';
 import DeafSignPanel from '../components/DeafSignPanel';
 import HearingVoicePanel from '../components/HearingVoicePanel';
@@ -23,16 +11,15 @@ import SessionSummaryModal from '../components/SessionSummaryModal';
 
 export const CommunicatePage = ({ onOpenAuth }) => {
   const { user, isAuthenticated } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [sessionId, setSessionId] = useState(null);
   const [sessionData, setSessionData] = useState(null);
   const [messages, setMessages] = useState([]);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('split'); // 'split' | 'deaf' | 'hearing' | 'stream'
-  const [sessionStartTime] = useState(new Date());
+  const [activeTab, setActiveTab] = useState('split');
 
-  // Initialize session only if authenticated
   useEffect(() => {
     if (!isAuthenticated) return;
 
@@ -68,53 +55,53 @@ export const CommunicatePage = ({ onOpenAuth }) => {
     initSession();
   }, [isAuthenticated]);
 
-  // If user is not authenticated, show Access Lock Card (NO AUTO LOGIN)
   if (!isAuthenticated) {
     return (
-      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-6 bg-slate-50">
-        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200 shadow-xl text-center space-y-5">
-          <div className="w-16 h-16 rounded-3xl bg-brand-50 text-brand-600 mx-auto flex items-center justify-center shadow-xs">
+      <main id="main-content" className="min-h-[calc(100vh-78px)] sb-light-page-bg flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#E1E7FB] shadow-xl text-center space-y-5">
+          <div className="w-16 h-16 rounded-3xl bg-[#EEF0FF] text-[#2F55E6] mx-auto flex items-center justify-center shadow-xs">
             <Lock className="w-8 h-8" />
           </div>
 
-          <div className="space-y-1.5">
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-              Sign In to Start Communicating
-            </h2>
-            <p className="text-xs text-slate-600 leading-relaxed max-w-sm mx-auto">
-              Live webcam hand tracking, real-time microphone speech-to-text, and dialogue archiving require an active account.
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-black text-[#0F172A] tracking-tight">
+              {t.live.lockTitle}
+            </h1>
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+              {t.live.lockDesc}
             </p>
           </div>
 
           <div className="pt-2 space-y-2.5">
             <button
-              onClick={() => onOpenAuth ? onOpenAuth('login') : navigate('/login')}
-              className="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm shadow-md shadow-brand-500/25 transition-all flex items-center justify-center gap-2"
+              type="button"
+              onClick={() => (onOpenAuth ? onOpenAuth('login') : navigate('/login'))}
+              className="w-full py-3.5 px-4 rounded-2xl sb-accent-btn font-extrabold text-sm transition-all flex items-center justify-center gap-2"
             >
               <LogIn className="w-4 h-4" />
-              <span>Sign In to Your Account</span>
+              <span>{t.live.lockSignIn}</span>
             </button>
 
             <button
-              onClick={() => onOpenAuth ? onOpenAuth('register') : navigate('/register')}
-              className="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-sm transition-all"
+              type="button"
+              onClick={() => (onOpenAuth ? onOpenAuth('register') : navigate('/register'))}
+              className="w-full py-3 px-4 rounded-2xl bg-[#F5F7FF] hover:bg-[#EEF0FF] border border-[#E1E7FB] text-[#0F172A] font-bold text-sm transition-all"
             >
-              Create Free Account
+              {t.live.lockRegister}
             </button>
 
             <Link
               to="/"
               className="block pt-2 text-xs font-semibold text-slate-400 hover:text-slate-600"
             >
-              ← Back to Interactive Preview
+              {t.live.lockBack}
             </Link>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
-  // Post new turn from either DeafSignPanel or HearingVoicePanel
   const handleSendMessage = async (turnData) => {
     const tempId = `temp-msg-${Date.now()}`;
     const newTurn = {
@@ -152,101 +139,86 @@ export const CommunicatePage = ({ onOpenAuth }) => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-100 flex flex-col transition-colors duration-200">
-      
+    <div id="main-content" className="min-h-[calc(100vh-78px)] bg-[#F5F7FF] flex flex-col">
       {/* Top Session Status Ribbon */}
-      <section 
+      <section
         aria-label="Active Dialogue Controls and Session Status"
-        className="bg-white border-b border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-2xs"
+        className="bg-white border-b border-[#E1E7FB] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs"
       >
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Active Session</span>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+            <span>{t.live.activeSession}</span>
           </div>
 
-          <h1 className="text-sm font-black text-slate-800 hidden sm:inline">
-            {sessionData?.title || 'Two-Way Communication Dashboard'}
+          <h1 className="font-display text-sm sm:text-base font-black text-[#0F172A] hidden sm:inline">
+            {sessionData?.title || 'Live Two-Way Conversation'}
           </h1>
-          <span className="text-xs text-slate-400 hidden md:inline">|</span>
-          <span className="text-xs text-slate-500 font-mono hidden md:inline">
-            Participant: {user?.full_name} ({user?.role === 'deaf_user' ? 'Deaf Signer' : 'Hearing Speaker'})
+          <span className="text-slate-300 hidden md:inline">|</span>
+          <span className="text-xs text-[#475569] font-mono hidden md:inline">
+            {t.live.participant}: {user?.full_name} ({user?.role === 'deaf_user' ? t.nav.deafUser : t.nav.hearingUser})
           </span>
         </div>
 
-        {/* View Mode Switcher for mobile / tablets */}
         <div className="flex items-center gap-2">
-          <div className="flex lg:hidden bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-bold">
+          <div className="flex lg:hidden bg-[#F5F7FF] p-1 rounded-xl border border-[#E1E7FB] text-xs font-bold">
             <button
+              type="button"
               onClick={() => setActiveTab('split')}
-              className={`px-2.5 py-1 rounded-md transition-all ${
-                activeTab === 'split' ? 'bg-white shadow-2xs text-brand-600' : 'text-slate-600'
+              className={`px-2.5 py-1 rounded-lg transition-all ${
+                activeTab === 'split' ? 'bg-white shadow-2xs text-[#2F55E6]' : 'text-[#475569]'
               }`}
             >
-              Split View
+              {t.live.splitView}
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('deaf')}
-              className={`px-2.5 py-1 rounded-md transition-all ${
-                activeTab === 'deaf' ? 'bg-white shadow-2xs text-brand-600' : 'text-slate-600'
+              className={`px-2.5 py-1 rounded-lg transition-all ${
+                activeTab === 'deaf' ? 'bg-white shadow-2xs text-[#2F55E6]' : 'text-[#475569]'
               }`}
             >
-              Sign Panel
+              {t.live.signerTab}
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('hearing')}
-              className={`px-2.5 py-1 rounded-md transition-all ${
-                activeTab === 'hearing' ? 'bg-white shadow-2xs text-brand-600' : 'text-slate-600'
+              className={`px-2.5 py-1 rounded-lg transition-all ${
+                activeTab === 'hearing' ? 'bg-white shadow-2xs text-[#0EA5A0]' : 'text-[#475569]'
               }`}
             >
-              Voice Panel
+              {t.live.speakerTab}
             </button>
           </div>
 
           <button
+            type="button"
             onClick={handleEndSession}
-            className="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition-colors flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition-colors flex items-center gap-1.5"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>End Session</span>
+            <span>{t.live.endSession}</span>
           </button>
         </div>
       </section>
 
       {/* Main Dual-Panel Workspace */}
-      <main className="flex-1 p-3 sm:p-4 lg:p-6 max-w-7xl w-full mx-auto flex flex-col gap-6">
-        
-        {/* Split Screen Grid (Left: Sign-to-Speech / Right: Voice-to-Text) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 min-h-[580px]">
-          
-          {/* Deaf User Sign Language Channel */}
-          <div className={`${activeTab === 'hearing' ? 'hidden' : 'block'} h-full flex flex-col`}>
-            <DeafSignPanel 
-              onSendMessage={handleSendMessage} 
-              sessionHistory={messages} 
-            />
+      <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-7xl w-full mx-auto flex flex-col gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6 min-h-[580px]">
+          <div className={`${activeTab === 'hearing' ? 'hidden lg:flex' : 'flex'} h-full flex-col`}>
+            <DeafSignPanel onSendMessage={handleSendMessage} sessionHistory={messages} />
           </div>
 
-          {/* Hearing User Voice Channel */}
-          <div className={`${activeTab === 'deaf' ? 'hidden' : 'block'} h-full flex flex-col`}>
-            <HearingVoicePanel 
-              onSendMessage={handleSendMessage} 
-            />
+          <div className={`${activeTab === 'deaf' ? 'hidden lg:flex' : 'flex'} h-full flex-col`}>
+            <HearingVoicePanel onSendMessage={handleSendMessage} />
           </div>
-
         </div>
 
-        {/* Real-Time Unified Dialogue Stream Transcript */}
-        <div className="w-full min-h-[380px] flex flex-col">
-          <DialogueStream
-            messages={messages}
-            onEndSession={handleEndSession}
-          />
+        <div className="w-full min-h-[360px] flex flex-col">
+          <DialogueStream messages={messages} onEndSession={handleEndSession} />
         </div>
-
       </main>
 
-      {/* Session Export & Summary Modal */}
       <SessionSummaryModal
         isOpen={isSummaryOpen}
         onClose={() => setIsSummaryOpen(false)}
@@ -254,7 +226,6 @@ export const CommunicatePage = ({ onOpenAuth }) => {
         messages={messages}
         onRestartSession={handleRestartNewSession}
       />
-
     </div>
   );
 };
