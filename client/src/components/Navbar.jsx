@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { BrandLogo } from './BrandLogo';
 
 export const Navbar = ({ onOpenAuth }) => {
   const { user, isAuthenticated, logout, updateUserRole } = useAuth();
@@ -57,32 +58,10 @@ export const Navbar = ({ onOpenAuth }) => {
           {/* Left: Brand Logo Tile + Wordmark */}
           <Link 
             to="/" 
-            className="flex items-center gap-3 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-xl"
+            className="flex items-center hover:opacity-95 focus-visible:ring-2 focus-visible:ring-teal-400 rounded-xl"
             aria-label="SignBridge AI Homepage"
           >
-            <div 
-              className="flex h-[42px] w-[42px] items-center justify-center rounded-[12px] text-white sb-logo-glow"
-              style={{ background: 'linear-gradient(135deg, #2F55E6, #6B3FE0)' }}
-            >
-              {/* Headset line icon */}
-              <svg 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="#fff" 
-                strokeWidth="2" 
-                strokeLinecap="round" 
-                strokeLinejoin="round" 
-                aria-hidden="true" 
-                className="w-5 h-5"
-              >
-                <path d="M3 18V12a9 9 0 0 1 18 0v6" />
-                <path d="M3 18h4M17 18h4" />
-              </svg>
-            </div>
-            <div className="flex items-baseline font-display text-[21px] font-extrabold tracking-tight">
-              <span className="text-white">SignBridge</span>
-              <span className="ml-1.5 text-[#8FB0FF]">AI</span>
-            </div>
+            <BrandLogo variant="horizontal" theme="dark" size="md" />
           </Link>
 
           {/* Center Links (900px+) */}

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import GoogleAuthButton from './GoogleAuthButton';
+import { BrandLogoIcon } from './BrandLogo';
 
 export const AuthModal = ({ isOpen, onClose, initialMode = 'login', onSuccess }) => {
   const [mode, setMode] = useState(initialMode); // 'login' | 'register'
@@ -88,8 +89,8 @@ export const AuthModal = ({ isOpen, onClose, initialMode = 'login', onSuccess })
         {/* Header Bar: Balanced Alignment */}
         <div className="flex items-center justify-between px-6 sm:px-8 pt-7 pb-5 border-b border-slate-100 bg-gradient-to-b from-slate-50/80 to-white">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600 to-sky-400 text-white flex items-center justify-center shadow-md shadow-brand-500/20 shrink-0">
-              <span className="text-2xl">🤝</span>
+            <div className="w-12 h-12 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shrink-0 p-1.5">
+              <BrandLogoIcon className="w-full h-full" />
             </div>
             <div className="text-left">
               <h2 className="font-black text-xl text-slate-900 tracking-tight leading-snug">

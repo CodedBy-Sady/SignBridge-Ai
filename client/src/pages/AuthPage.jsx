@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import GoogleAuthButton from '../components/GoogleAuthButton';
+import { BrandLogo } from '../components/BrandLogo';
 
 export const AuthPage = ({ initialMode = 'login' }) => {
   const [mode, setMode] = useState(initialMode); // 'login' | 'register'
@@ -88,14 +89,9 @@ export const AuthPage = ({ initialMode = 'login' }) => {
       <div className="w-full max-w-[560px] bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200 overflow-hidden animate-modal-entry transition-all duration-300">
         
         {/* Top Header Card */}
-        <div className="p-8 pb-6 text-center border-b border-slate-100 bg-gradient-to-b from-white to-slate-50/60">
-          <Link to="/" className="inline-flex items-center gap-2.5 mb-4 hover:opacity-90 transition-opacity">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600 to-sky-400 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
-              <span className="text-2xl">🤝</span>
-            </div>
-            <span className="font-black text-xl text-slate-900 tracking-tight">
-              SignBridge <span className="text-brand-600">AI</span>
-            </span>
+        <div className="p-8 pb-6 text-center border-b border-slate-100 bg-white">
+          <Link to="/" className="inline-flex items-center justify-center mb-2 hover:opacity-95 transition-opacity">
+            <BrandLogo variant="stacked" theme="light" size="md" />
           </Link>
 
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
