@@ -5,7 +5,7 @@ import { ShieldCheck, Loader2 } from 'lucide-react';
 export const GoogleAuthButton = ({
   mode = 'login',
   role = 'deaf_user',
-  theme = 'dark',
+  theme = 'light',
   onSuccess,
   onError,
   disabled = false,
@@ -88,7 +88,7 @@ export const GoogleAuthButton = ({
         disabled={disabled || isProcessing}
         className={`w-full relative flex items-center justify-center gap-3.5 py-3.5 px-5 rounded-2xl border font-bold text-sm transition-all duration-200 group disabled:opacity-60 disabled:cursor-not-allowed ${
           isDark
-            ? 'border-white/15 bg-[#070816] hover:bg-[#141740] hover:border-[#5EEAD4]/50 text-white'
+            ? 'border-white/15 bg-[var(--sb-bg)] hover:bg-[var(--sb-surface-elevated)] hover:border-[#5EEAD4]/50 text-white'
             : 'border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 shadow-xs hover:shadow-sm hover:border-slate-300'
         }`}
       >

@@ -47,12 +47,12 @@ export const Navbar = ({ onOpenAuth }) => {
     <>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-50 px-4 py-2.5 bg-[#0E1030] text-white font-bold rounded-xl shadow-2xl border border-[#5EEAD4]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-50 px-4 py-2.5 bg-[#0F172A] text-white font-bold rounded-xl shadow-2xl border border-[#5EEAD4]"
       >
         {t.nav.skip}
       </a>
 
-      <header className="sticky top-0 z-40 w-full bg-[#070816]/90 backdrop-blur-md border-b border-white/10 transition-colors duration-200">
+      <header className="sticky top-0 z-40 w-full bg-[#070B1A]/95 backdrop-blur-md border-b border-slate-800/80 transition-colors duration-200">
         <div className="mx-auto flex min-h-[78px] max-w-[1200px] items-center justify-between px-4 sm:px-6 lg:px-8 gap-3">
           {/* Left: Brand Logo */}
           <Link
@@ -67,27 +67,35 @@ export const Navbar = ({ onOpenAuth }) => {
           <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
             {isHome ? (
               <>
-                <a href="#mission" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-white/5 transition-all">
+                <a href="#mission" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
                   {t.nav.ourGoal}
                 </a>
-                <a href="#how" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-white/5 transition-all">
+                <a href="#how" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
                   {t.nav.howItWorks}
                 </a>
-                <a href="#features" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-white/5 transition-all">
+                <a href="#features" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
                   {t.nav.features}
                 </a>
-                <a href="#demo" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-white/5 transition-all">
+                <a href="#demo" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
                   {t.nav.demo}
                 </a>
-                <a href="#faq" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-white/5 transition-all">
+                <a href="#faq" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
                   {t.nav.faq}
                 </a>
+                {isAuthenticated && (
+                  <Link
+                    to="/communicate"
+                    className="px-3.5 py-2 rounded-xl text-[15px] font-semibold text-[#5EEAD4] bg-slate-900 border border-[#5EEAD4]/40 hover:border-[#5EEAD4]/70 transition-all"
+                  >
+                    {t.nav.liveCommunicate}
+                  </Link>
+                )}
               </>
             ) : (
               <>
                 <Link
                   to="/"
-                  className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-white/5 transition-all"
+                  className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all"
                 >
                   {t.nav.home}
                 </Link>
@@ -95,8 +103,8 @@ export const Navbar = ({ onOpenAuth }) => {
                   to="/communicate"
                   className={`px-3.5 py-2 rounded-xl text-[15px] font-semibold transition-all ${
                     location.pathname === '/communicate'
-                      ? 'bg-[#0E1030] text-[#5EEAD4] border border-[#5EEAD4]/40'
-                      : 'text-[#B4B9DC] hover:text-white hover:bg-white/5'
+                      ? 'bg-slate-900 text-[#5EEAD4] border border-[#5EEAD4]/45'
+                      : 'text-slate-300 hover:text-white hover:bg-white/10'
                   }`}
                 >
                   {t.nav.liveCommunicate}
@@ -105,8 +113,8 @@ export const Navbar = ({ onOpenAuth }) => {
                   to="/history"
                   className={`px-3.5 py-2 rounded-xl text-[15px] font-semibold transition-all ${
                     location.pathname === '/history'
-                      ? 'bg-[#0E1030] text-[#818CF8] border border-[#818CF8]/40'
-                      : 'text-[#B4B9DC] hover:text-white hover:bg-white/5'
+                      ? 'bg-slate-900 text-[#8FB0FF] border border-[#8FB0FF]/45'
+                      : 'text-slate-300 hover:text-white hover:bg-white/10'
                   }`}
                 >
                   {t.nav.sessionHistory}
@@ -122,11 +130,11 @@ export const Navbar = ({ onOpenAuth }) => {
               type="button"
               onClick={toggleLang}
               aria-label={t.nav.langSwitchAria}
-              className="inline-flex items-center gap-1.5 h-[40px] sm:h-[42px] px-2.5 sm:px-3.5 rounded-xl border border-white/15 bg-[#0E1030] text-[13px] font-bold text-[#B4B9DC] hover:text-white hover:border-[#5EEAD4]/50 transition-all"
+              className="inline-flex items-center gap-1.5 h-[40px] sm:h-[42px] px-2.5 sm:px-3.5 rounded-xl border border-slate-700 bg-slate-900 text-[13px] font-bold text-slate-300 hover:text-white hover:border-[#5EEAD4]/50 transition-all"
             >
-              <span className={lang === 'en' ? 'text-[#5EEAD4]' : 'text-[#B4B9DC]'}>EN</span>
-              <span className="text-white/25" aria-hidden="true">|</span>
-              <span className={lang === 'bn' ? 'text-[#5EEAD4]' : 'text-[#B4B9DC]'}>বাংলা</span>
+              <span className={lang === 'en' ? 'text-[#5EEAD4]' : 'text-slate-300'}>EN</span>
+              <span className="text-slate-600" aria-hidden="true">|</span>
+              <span className={lang === 'bn' ? 'text-[#5EEAD4]' : 'text-slate-300'}>বাংলা</span>
             </button>
 
             {/* 2. Accessibility settings Popover */}
@@ -137,7 +145,7 @@ export const Navbar = ({ onOpenAuth }) => {
                 className={`flex h-[40px] w-[40px] sm:h-[42px] sm:w-[42px] items-center justify-center rounded-xl border transition-all ${
                   a11yOpen
                     ? 'border-[#5EEAD4] bg-[#5EEAD4]/15 text-white'
-                    : 'border-white/15 bg-[#0E1030] text-[#B4B9DC] hover:text-white hover:border-white/30'
+                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:text-white hover:border-slate-500'
                 }`}
                 aria-label={t.nav.a11yTitle}
                 aria-expanded={a11yOpen}
@@ -154,7 +162,7 @@ export const Navbar = ({ onOpenAuth }) => {
 
               {a11yOpen && (
                 <div
-                  className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#0E1030] border border-white/15 p-3.5 shadow-2xl z-50 text-white space-y-2.5 animate-modal-entry"
+                  className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#0B1124] border border-slate-700 p-3.5 shadow-2xl z-50 text-white space-y-2.5 animate-modal-entry"
                   role="dialog"
                   aria-label={t.nav.a11yTitle}
                 >
@@ -189,7 +197,7 @@ export const Navbar = ({ onOpenAuth }) => {
                     <span className="text-sm font-medium text-white">{t.nav.highContrast}</span>
                     <span
                       className={`px-2 py-0.5 rounded-md text-xs font-bold ${
-                        highContrast ? 'bg-[#5EEAD4] text-[#070816]' : 'bg-white/10 text-[#B4B9DC]'
+                        highContrast ? 'bg-[#5EEAD4] text-[var(--sb-bg)]' : 'bg-white/10 text-[#B4B9DC]'
                       }`}
                     >
                       {highContrast ? t.nav.on : t.nav.off}
@@ -261,7 +269,7 @@ export const Navbar = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={() => onOpenAuth('login')}
-                  className="px-3.5 py-2 rounded-xl text-[14px] font-semibold text-[#B4B9DC] hover:text-white hover:bg-white/5 transition-all"
+                  className="px-3.5 py-2 rounded-xl text-[14px] font-semibold text-slate-200 hover:text-white hover:bg-white/10 transition-all"
                 >
                   {t.nav.signIn}
                 </button>
@@ -280,7 +288,7 @@ export const Navbar = ({ onOpenAuth }) => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-white/15 bg-[#0E1030] text-white hover:bg-white/10"
+              className="lg:hidden flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-white hover:bg-slate-800"
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileMenuOpen}
             >
@@ -302,37 +310,37 @@ export const Navbar = ({ onOpenAuth }) => {
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-white/10 bg-[#070816] px-4 pt-3 pb-6 space-y-2">
+          <div className="lg:hidden border-t border-slate-800 bg-[#070B1A] px-4 pt-3 pb-6 space-y-2">
             {isHome ? (
               <>
-                <a href="#mission" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-[#0E1030]">
+                <a href="#mission" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-slate-900">
                   {t.nav.ourGoal}
                 </a>
-                <a href="#how" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-[#0E1030]">
+                <a href="#how" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-slate-900">
                   {t.nav.howItWorks}
                 </a>
-                <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-[#0E1030]">
+                <a href="#features" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-slate-900">
                   {t.nav.features}
                 </a>
-                <a href="#demo" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-[#0E1030]">
+                <a href="#demo" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-slate-900">
                   {t.nav.demo}
                 </a>
-                <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-[#0E1030]">
+                <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-slate-900">
                   {t.nav.faq}
                 </a>
               </>
             ) : (
-              <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white hover:bg-[#0E1030]">
+              <Link to="/" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-slate-900">
                 {t.nav.home}
               </Link>
             )}
 
             {isAuthenticated ? (
-              <div className="pt-2 border-t border-white/10 space-y-2">
-                <Link to="/communicate" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-semibold text-[#5EEAD4] bg-[#0E1030] border border-[#5EEAD4]/30">
+              <div className="pt-2 border-t border-slate-800 space-y-2">
+                <Link to="/communicate" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-semibold text-[#5EEAD4] bg-slate-900 border border-[#5EEAD4]/35">
                   {t.nav.liveCommunicate}
                 </Link>
-                <Link to="/history" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-[#B4B9DC] hover:text-white">
+                <Link to="/history" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white">
                   {t.nav.sessionHistory}
                 </Link>
                 <button
@@ -347,14 +355,14 @@ export const Navbar = ({ onOpenAuth }) => {
                 </button>
               </div>
             ) : (
-              <div className="pt-3 border-t border-white/10 flex flex-col gap-2">
+              <div className="pt-3 border-t border-slate-800 flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     onOpenAuth('login');
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full py-2.5 rounded-xl border border-white/20 bg-[#0E1030] text-white font-semibold text-sm text-center"
+                  className="w-full py-2.5 rounded-xl border border-slate-700 bg-slate-900 text-white font-semibold text-sm text-center"
                 >
                   {t.nav.signIn}
                 </button>

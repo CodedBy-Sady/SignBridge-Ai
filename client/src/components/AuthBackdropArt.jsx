@@ -77,11 +77,11 @@ export const AuthPanelIllustration = () => (
     </defs>
 
     {/* Soft background plate */}
-    <rect x="10" y="10" width="300" height="170" rx="22" fill="#070816" fillOpacity="0.65" stroke="rgba(255,255,255,0.1)" />
+    <rect x="10" y="10" width="300" height="170" rx="22" fill="var(--sb-bg)" fillOpacity="0.65" stroke="rgba(255,255,255,0.1)" />
 
     {/* Bridge arc */}
     <path d="M 78 118 Q 160 30 242 118" stroke="url(#authBridgeArc)" strokeWidth="3" strokeDasharray="6 6" fill="none" />
-    <circle cx="160" cy="74" r="18" fill="#0E1030" stroke="url(#authBridgeArc)" strokeWidth="2.5" />
+    <circle cx="160" cy="74" r="18" fill="var(--sb-surface)" stroke="url(#authBridgeArc)" strokeWidth="2.5" />
     <text x="160" y="79" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800" fontFamily="Plus Jakarta Sans, sans-serif">AI</text>
 
     {/* Left abstract hand constellation */}
@@ -116,14 +116,14 @@ export const AuthPanelIllustration = () => (
  */
 export const AuthBackdropScene = () => (
   <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-    {/* Teal & Violet ambient corner glows */}
+    {/* Soft ambient corner glows */}
     <div
-      className="absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full blur-3xl opacity-35"
-      style={{ background: 'radial-gradient(circle, rgba(94,234,212,0.45), transparent 70%)' }}
+      className="absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full blur-3xl opacity-20"
+      style={{ background: 'radial-gradient(circle, rgba(79,124,255,0.35), transparent 70%)' }}
     />
     <div
-      className="absolute -bottom-24 -right-24 w-[460px] h-[460px] rounded-full blur-3xl opacity-35"
-      style={{ background: 'radial-gradient(circle, rgba(192,132,252,0.45), transparent 70%)' }}
+      className="absolute -bottom-24 -right-24 w-[460px] h-[460px] rounded-full blur-3xl opacity-20"
+      style={{ background: 'radial-gradient(circle, rgba(139,92,246,0.30), transparent 70%)' }}
     />
 
     {/* Top-left floating landmark hand (visible on sm+) */}

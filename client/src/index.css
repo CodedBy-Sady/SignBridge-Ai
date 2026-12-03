@@ -6,30 +6,40 @@
   :root {
     --font-size-scale: 1rem;
 
-    /* SignBridge AI Unified Design System */
-    --sb-bg: #070816;
-    --sb-surface: #0E1030;
-    --sb-surface-elevated: #141740;
-    --sb-border: rgba(255, 255, 255, 0.12);
-    --sb-border-strong: rgba(255, 255, 255, 0.22);
-    --sb-heading: #FFFFFF;
-    --sb-body: #B4B9DC;
-    --sb-teal: #5EEAD4;
-    --sb-indigo: #818CF8;
-    --sb-violet: #C084FC;
+    /* SignBridge AI Shared Theme Variables (Light Blue & White + Navy Hero/Footer) */
+    --sb-ink: #0F172A;
+    --sb-muted: #475569;
+    --sb-line: #E1E7FB;
+    --sb-surface: #F5F7FF;
+    --sb-white: #FFFFFF;
+    --sb-bg: #F5F7FF;
+    --sb-bg-elevated: #FFFFFF;
+    --sb-night: #070B1A;
+    --sb-night-2: #0B1020;
+    --sb-panel: #0B1124;
+    --sb-blue: #2F55E6;
+    --sb-violet: #6B3FE0;
+    --sb-indigo-text: #4338CA;
+    --sb-teal: #0EA5A0;
+    --sb-teal-light: #5EEAD4;
+    --sb-blue-light: #8FB0FF;
+    --sb-violet-light: #B79CFF;
 
-    --sb-accent-gradient: linear-gradient(135deg, #5EEAD4 0%, #818CF8 50%, #C084FC 100%);
+    --sb-primary-gradient: linear-gradient(135deg, #2F55E6, #6B3FE0);
+    --sb-accent-gradient: linear-gradient(135deg, #2F55E6 0%, #4F46E5 55%, #6B3FE0 100%);
+    --sb-cta-gradient: radial-gradient(800px 420px at 20% 0%, rgba(79,124,255,.4), transparent 60%), radial-gradient(800px 420px at 85% 100%, rgba(34,211,197,.25), transparent 60%), linear-gradient(135deg, #1B2A8F, #4A2BB8);
     --sb-glow-bg:
-      radial-gradient(820px 520px at 8% -5%, rgba(94, 234, 212, 0.16), transparent 60%),
-      radial-gradient(820px 520px at 92% 0%, rgba(192, 132, 252, 0.18), transparent 60%),
-      radial-gradient(700px 440px at 50% 105%, rgba(129, 140, 248, 0.12), transparent 60%),
-      #070816;
+      radial-gradient(900px 480px at 15% -10%, rgba(79, 124, 255, 0.28), transparent 60%),
+      radial-gradient(800px 460px at 92% 10%, rgba(139, 92, 246, 0.22), transparent 60%),
+      radial-gradient(700px 420px at 50% 115%, rgba(34, 211, 197, 0.14), transparent 60%),
+      #070B1A;
+    --sb-section-alt-bg: #F5F7FF;
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: #070816;
-    color: #FFFFFF;
+    background-color: #f8fafc;
+    color: var(--sb-ink);
   }
 
   [id] {
@@ -39,21 +49,34 @@
   body {
     font-family: 'Plus Jakarta Sans', 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     min-height: 100vh;
-    background-color: #070816;
-    color: #FFFFFF;
+    background-color: #f8fafc;
+    color: var(--sb-ink);
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
 
   /* High contrast accessibility mode */
   .theme-high-contrast {
-    background-color: #03040b !important;
+    background-color: #050505 !important;
     color: #ffffff !important;
   }
 
-  .theme-high-contrast .sb-surface {
-    background-color: #0b0e28 !important;
-    border-color: rgba(255, 255, 255, 0.35) !important;
+  .theme-high-contrast .bg-white {
+    background-color: #121212 !important;
+    border-color: #404040 !important;
+  }
+
+  .theme-high-contrast .bg-slate-50,
+  .theme-high-contrast .bg-slate-100,
+  .theme-high-contrast .bg-\[\#F5F7FF\] {
+    background-color: #1c1c1c !important;
+    border-color: #4b5563 !important;
+  }
+
+  .theme-high-contrast .text-slate-600,
+  .theme-high-contrast .text-slate-500,
+  .theme-high-contrast .text-\[\#475569\] {
+    color: #e2e8f0 !important;
   }
 
   .theme-high-contrast .text-\[\#B4B9DC\] {
@@ -76,7 +99,7 @@
 
   /* Accessible focus indicators conforming to WCAG 2.1 AA */
   *:focus-visible {
-    outline: 3px solid #5EEAD4 !important;
+    outline: 3px solid #2563eb !important;
     outline-offset: 2px !important;
   }
 }
@@ -96,46 +119,51 @@
 
 /* Design System Helpers */
 .sb-page-bg {
-  background-color: #070816;
-  background-image:
-    radial-gradient(820px 520px at 8% -5%, rgba(94, 234, 212, 0.16), transparent 60%),
-    radial-gradient(820px 520px at 92% 0%, rgba(192, 132, 252, 0.18), transparent 60%),
-    radial-gradient(700px 440px at 50% 105%, rgba(129, 140, 248, 0.12), transparent 60%);
+  background-color: #070B1A;
+  background-image: var(--sb-glow-bg);
+}
+
+.sb-light-page-bg {
+  background: linear-gradient(135deg, #F5F7FF 0%, #FFFFFF 52%, #EEF6FF 100%);
+}
+
+.sb-section-alt {
+  background-color: #F5F7FF;
 }
 
 .sb-surface {
-  background-color: #0E1030;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-color: #FFFFFF;
+  border: 1px solid #E1E7FB;
 }
 
 .sb-gradient-text {
-  background: linear-gradient(90deg, #5EEAD4 0%, #818CF8 52%, #C084FC 100%);
+  background: linear-gradient(90deg, #7DA2FF 0%, #B79CFF 50%, #5EEAD4 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .sb-accent-btn {
-  background: linear-gradient(135deg, #5EEAD4 0%, #818CF8 52%, #C084FC 100%);
-  color: #070816;
-  box-shadow: 0 14px 36px -10px rgba(94, 234, 212, 0.45), 0 8px 24px -10px rgba(129, 140, 248, 0.4);
+  background: linear-gradient(135deg, #2F55E6, #6B3FE0);
+  color: #FFFFFF;
+  box-shadow: 0 12px 32px -12px rgba(47, 85, 230, 0.55);
 }
 
 .sb-accent-btn:hover {
   filter: brightness(1.06);
-  box-shadow: 0 18px 42px -10px rgba(94, 234, 212, 0.58), 0 10px 28px -10px rgba(192, 132, 252, 0.45);
+  box-shadow: 0 16px 38px -10px rgba(47, 85, 230, 0.65);
 }
 
 .sb-btn-glow {
-  box-shadow: 0 14px 36px -12px rgba(94, 234, 212, 0.45);
+  box-shadow: 0 16px 40px -12px rgba(99, 102, 241, 0.75);
 }
 
 .sb-logo-glow {
-  box-shadow: 0 8px 24px -8px rgba(94, 234, 212, 0.35);
+  box-shadow: 0 8px 24px -8px rgba(99, 102, 241, 0.75);
 }
 
 .sb-card-shadow {
-  box-shadow: 0 28px 60px -30px rgba(7, 8, 22, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: 0 30px 60px -36px rgba(79, 70, 229, 0.25);
 }
 
 /* Hero Bridge Scene Animations */
@@ -280,20 +308,20 @@
   }
 }
 
-/* Custom dark scrollbar */
+/* Custom light scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #070816;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(180, 185, 220, 0.22);
+  background: #cbd5e1;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(94, 234, 212, 0.45);
+  background: #94a3b8;
 }
 
 /* Visual Flash effect for deaf accessibility notifications */

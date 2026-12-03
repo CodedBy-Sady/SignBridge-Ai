@@ -92,17 +92,17 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
 
   if (!isAuthenticated) {
     return (
-      <main id="main-content" className="min-h-[calc(100vh-78px)] sb-page-bg flex items-center justify-center p-6">
-        <div className="max-w-md w-full sb-surface rounded-[24px] p-8 sb-card-shadow text-center space-y-5">
-          <div className="w-16 h-16 rounded-2xl bg-[#818CF8]/15 border border-[#818CF8]/35 text-[#818CF8] mx-auto flex items-center justify-center">
+      <main id="main-content" className="min-h-[calc(100vh-78px)] sb-light-page-bg flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#E1E7FB] shadow-xl text-center space-y-5">
+          <div className="w-16 h-16 rounded-3xl bg-[#EEF0FF] text-[#2F55E6] mx-auto flex items-center justify-center shadow-xs">
             <Lock className="w-8 h-8" />
           </div>
 
           <div className="space-y-1.5">
-            <h2 className="font-display text-2xl font-extrabold text-white tracking-tight">
+            <h2 className="text-2xl font-black text-[#0F172A] tracking-tight">
               Sign In to View Archives
             </h2>
-            <p className="text-sm text-[#B4B9DC] leading-relaxed max-w-sm mx-auto">
+            <p className="text-xs text-[#475569] leading-relaxed max-w-sm mx-auto">
               Please sign in with your email or Google account to access your saved transcripts and session history.
             </p>
           </div>
@@ -119,7 +119,7 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
 
             <Link
               to="/"
-              className="block pt-2 text-xs font-semibold text-[#B4B9DC] hover:text-[#5EEAD4]"
+              className="block pt-2 text-xs font-semibold text-slate-400 hover:text-slate-600"
             >
               ← Back to Interactive Preview
             </Link>
@@ -130,40 +130,37 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
   }
 
   return (
-    <main id="main-content" className="min-h-[calc(100vh-78px)] sb-page-bg py-8 px-4 sm:px-6 lg:px-8">
+    <main id="main-content" className="min-h-[calc(100vh-78px)] bg-[#F5F7FF] py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
-              <History className="w-7 h-7 text-[#5EEAD4]" />
+            <h1 className="text-2xl sm:text-3xl font-black text-[#0F172A] flex items-center gap-2.5">
+              <History className="w-7 h-7 text-[#2F55E6]" />
               <span>Session History & Transcripts</span>
             </h1>
-            <p className="text-sm text-[#B4B9DC] mt-1">
+            <p className="text-sm text-[#475569] mt-1">
               Archived dialogues, two-way speech transcripts, and sign language translations.
             </p>
           </div>
 
           <Link
             to="/communicate"
-            className="px-4 py-2.5 rounded-xl sb-accent-btn font-extrabold text-sm transition-all flex items-center gap-2"
+            className="px-4 py-2.5 rounded-xl sb-accent-btn font-bold text-sm transition-all flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
             <span>New Live Dialogue</span>
           </Link>
         </div>
 
-        {/* Master-Detail Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Sessions List */}
-          <div className="sb-surface rounded-[24px] overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-white/10 bg-[#070816]/60 font-bold text-xs text-[#5EEAD4] uppercase tracking-wider">
+          <div className="bg-white rounded-2xl border border-[#E1E7FB] shadow-sm overflow-hidden flex flex-col">
+            <div className="p-4 border-b border-[#E1E7FB] bg-[#F5F7FF] font-bold text-xs text-slate-700 uppercase tracking-wider">
               Recorded Dialogues ({sessions.length})
             </div>
 
-            <div className="divide-y divide-white/10 overflow-y-auto max-h-[600px]">
+            <div className="divide-y divide-slate-100 overflow-y-auto max-h-[600px]">
               {sessions.length === 0 ? (
-                <div className="p-8 text-center text-sm text-[#B4B9DC]">
+                <div className="p-8 text-center text-sm text-slate-500">
                   No sessions recorded yet. Start a new live dialogue above!
                 </div>
               ) : (
@@ -176,22 +173,22 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
                       onClick={() => handleSelectSession(sess)}
                       className={`w-full p-4 text-left transition-colors flex items-center justify-between ${
                         isSelected
-                          ? 'bg-[#070816] border-l-4 border-[#5EEAD4]'
-                          : 'hover:bg-white/5'
+                          ? 'bg-[#EEF0FF] border-l-4 border-[#2F55E6]'
+                          : 'hover:bg-[#F5F7FF]'
                       }`}
                     >
                       <div className="space-y-1">
-                        <h4 className="text-sm font-bold text-white line-clamp-1">
+                        <h4 className="text-sm font-bold text-slate-900 line-clamp-1">
                           {sess.title || 'Conversation Session'}
                         </h4>
-                        <div className="flex items-center gap-2 text-xs text-[#B4B9DC]">
-                          <Clock className="w-3.5 h-3.5 text-[#818CF8]" />
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                          <Clock className="w-3.5 h-3.5" />
                           <span>{new Date(sess.created_at).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span>
                           <span>•</span>
                           <span>{sess.message_count || 0} messages</span>
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-[#B4B9DC]" />
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
                     </button>
                   );
                 })
@@ -199,16 +196,15 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
             </div>
           </div>
 
-          {/* Transcript Detail View */}
-          <div className="lg:col-span-2 sb-surface rounded-[24px] overflow-hidden flex flex-col">
+          <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E1E7FB] shadow-sm overflow-hidden flex flex-col">
             {selectedSession ? (
               <>
-                <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-[#070816]/60 gap-3">
+                <div className="p-4 sm:p-5 border-b border-[#E1E7FB] flex items-center justify-between bg-[#F5F7FF] gap-3">
                   <div>
-                    <h3 className="font-display text-base font-extrabold text-white">
+                    <h3 className="text-base font-extrabold text-slate-900">
                       {selectedSession.title}
                     </h3>
-                    <p className="text-xs text-[#B4B9DC] mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Recorded on {new Date(selectedSession.created_at).toLocaleString()} • ID: {selectedSession.id}
                     </p>
                   </div>
@@ -216,9 +212,9 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
                   <button
                     type="button"
                     onClick={handleExportText}
-                    className="px-3 py-1.5 rounded-xl border border-white/15 bg-[#0E1030] hover:border-[#5EEAD4]/50 text-white text-xs font-bold transition-all flex items-center gap-1.5 shrink-0"
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1.5 shrink-0"
                   >
-                    <Download className="w-3.5 h-3.5 text-[#5EEAD4]" />
+                    <Download className="w-3.5 h-3.5" />
                     <span>Download TXT</span>
                   </button>
                 </div>
@@ -231,30 +227,30 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
                     return (
                       <div
                         key={msg.id || i}
-                        className={`p-4 rounded-2xl border bg-[#070816] ${
+                        className={`p-4 rounded-xl border ${
                           isDeaf
-                            ? 'border-[#818CF8]/40'
+                            ? 'bg-[#EEF0FF]/60 border-[#D9DDFB]'
                             : isHearing
-                            ? 'border-[#5EEAD4]/40'
-                            : 'border-white/10 text-[#B4B9DC]'
+                            ? 'bg-emerald-50/50 border-emerald-200'
+                            : 'bg-slate-50 border-slate-200 text-slate-500'
                         }`}
                       >
                         <div className="flex items-center justify-between text-xs font-bold mb-1">
-                          <span className={isDeaf ? 'text-[#818CF8]' : 'text-[#5EEAD4]'}>
+                          <span className={isDeaf ? 'text-brand-800' : 'text-emerald-800'}>
                             {isDeaf ? 'Deaf Signer (Sign-to-Speech)' : isHearing ? 'Hearing Speaker (Voice STT)' : 'System'}
                           </span>
-                          <span className="text-[11px] font-normal text-[#B4B9DC]">
+                          <span className="text-[11px] font-normal text-slate-400">
                             {new Date(msg.timestamp).toLocaleTimeString()}
                           </span>
                         </div>
 
                         {msg.raw_content && msg.input_type === 'sign_ai' && (
-                          <div className="text-[11px] font-mono text-[#818CF8] mb-1">
+                          <div className="text-[11px] font-mono text-brand-600 mb-1">
                             Extracted Glosses: [{msg.raw_content}]
                           </div>
                         )}
 
-                        <p className="text-sm font-semibold text-white">
+                        <p className="text-sm font-semibold text-slate-800">
                           {msg.final_content}
                         </p>
                       </div>
@@ -263,7 +259,7 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
                 </div>
               </>
             ) : (
-              <div className="h-full flex items-center justify-center p-12 text-[#B4B9DC] text-sm">
+              <div className="h-full flex items-center justify-center p-12 text-slate-400 text-sm">
                 Select a session on the left to inspect its conversation transcript.
               </div>
             )}

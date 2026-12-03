@@ -115,29 +115,29 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
   return (
     <section
       aria-label={t.live.speakerPanelTitle}
-      className="flex flex-col h-full sb-surface rounded-[24px] overflow-hidden sb-card-shadow"
+      className="flex flex-col h-full bg-white rounded-3xl border border-[#E1E7FB] shadow-sm overflow-hidden"
     >
       {/* Panel Header */}
-      <div className="flex flex-wrap items-center justify-between px-5 py-4 bg-[#070816]/80 text-white border-b border-white/10 gap-3">
+      <div className="flex flex-wrap items-center justify-between px-5 py-4 bg-slate-900 text-white border-b border-slate-800 gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2 rounded-xl bg-[#5EEAD4]/20 border border-[#5EEAD4]/40 text-[#5EEAD4] shrink-0">
+          <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0">
             <Radio className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
+            <h2 className="font-display text-sm sm:text-base font-bold tracking-tight text-white truncate">
               {t.live.speakerPanelTitle}
             </h2>
-            <p className="text-[11px] text-[#B4B9DC] truncate">{t.live.speakerPanelSub}</p>
+            <p className="text-[11px] text-slate-400 truncate">{t.live.speakerPanelSub}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 bg-[#0E1030] p-1 rounded-xl border border-white/15 text-xs">
+          <div className="flex items-center gap-1 bg-slate-800 p-0.5 rounded-lg border border-slate-700 text-xs">
             <button
               type="button"
               onClick={() => setLanguage('en-US')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all ${
-                language === 'en-US' ? 'bg-[#5EEAD4] text-[#070816]' : 'text-[#B4B9DC] hover:text-white'
+              className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all ${
+                language === 'en-US' ? 'bg-emerald-500 text-slate-950 shadow-xs' : 'text-slate-400 hover:text-white'
               }`}
             >
               EN
@@ -145,16 +145,16 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
             <button
               type="button"
               onClick={() => setLanguage('bn-BD')}
-              className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition-all ${
-                language === 'bn-BD' ? 'bg-[#5EEAD4] text-[#070816]' : 'text-[#B4B9DC] hover:text-white'
+              className={`px-2 py-0.5 rounded text-[11px] font-bold transition-all ${
+                language === 'bn-BD' ? 'bg-emerald-500 text-slate-950 shadow-xs' : 'text-slate-400 hover:text-white'
               }`}
             >
               বাংলা
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0E1030] border border-white/15 text-[11px] font-semibold text-[#B4B9DC]">
-            <span className={`w-2 h-2 rounded-full ${isListening ? 'bg-rose-500 animate-ping' : 'bg-[#B4B9DC]/40'}`} />
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-[11px] font-semibold text-slate-300">
+            <span className={`w-2 h-2 rounded-full ${isListening ? 'bg-red-500 animate-ping' : 'bg-slate-500'}`} />
             <span>{isListening ? t.live.micOn : t.live.micOff}</span>
           </div>
         </div>
@@ -162,11 +162,11 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
 
       <div className="p-4 sm:p-5 flex-1 flex flex-col gap-4 overflow-y-auto">
         {/* Big Microphone Action Center */}
-        <div className="p-6 rounded-2xl bg-[#070816] border border-white/15 flex flex-col items-center justify-center text-center relative overflow-hidden">
+        <div className="p-6 rounded-2xl bg-gradient-to-b from-[#F5F7FF] to-emerald-50/40 border border-[#E1E7FB] flex flex-col items-center justify-center text-center relative overflow-hidden">
           {isListening && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span className="w-36 h-36 rounded-full bg-rose-500/15 animate-ping" />
-              <span className="w-48 h-48 rounded-full bg-rose-500/10 animate-pulse absolute" />
+              <span className="w-36 h-36 rounded-full bg-red-500/15 animate-ping" />
+              <span className="w-48 h-48 rounded-full bg-red-500/10 animate-pulse absolute" />
             </div>
           )}
 
@@ -174,20 +174,20 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
             type="button"
             onClick={handleMicToggle}
             disabled={!isSupported}
-            className={`relative z-10 w-24 h-24 rounded-full flex flex-col items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative z-10 w-24 h-24 rounded-full flex flex-col items-center justify-center transition-all shadow-xl disabled:opacity-40 disabled:cursor-not-allowed ${
               isListening
-                ? 'bg-rose-600 hover:bg-rose-500 text-white ring-4 ring-rose-500/30 scale-105'
-                : 'sb-accent-btn hover:scale-105 active:scale-95'
+                ? 'bg-red-600 hover:bg-red-500 text-white ring-8 ring-red-100 scale-105'
+                : 'bg-white hover:bg-emerald-50 text-slate-700 border-2 border-slate-300 hover:border-emerald-500 hover:text-emerald-700 active:scale-95'
             }`}
             aria-label={isListening ? t.live.stopMic : t.live.tapSpeak}
           >
-            {isListening ? <Square className="w-7 h-7" /> : <Mic className="w-9 h-9" />}
+            {isListening ? <Square className="w-8 h-8" /> : <Mic className="w-10 h-10 text-emerald-600" />}
             <span className="text-[10px] font-extrabold uppercase mt-1 tracking-wider">
               {isListening ? t.live.stopMic : t.live.tapSpeak}
             </span>
           </button>
 
-          <p className="mt-4 text-xs font-semibold text-[#B4B9DC] max-w-xs">
+          <p className="mt-4 text-xs font-semibold text-slate-600 max-w-xs">
             {isListening
               ? t.live.micHintOn
               : isSupported
@@ -196,25 +196,25 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
           </p>
 
           {error && (
-            <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-amber-200 text-xs flex items-center gap-2 max-w-sm text-left" role="alert">
-              <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+            <div className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 max-w-sm text-left" role="alert">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
               <span>{error}</span>
             </div>
           )}
         </div>
 
         {/* Large Live Speech Transcription Box */}
-        <div className="flex-1 min-h-[220px] p-4 rounded-2xl bg-[#070816] text-white border border-[#5EEAD4]/30 flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-            <span className="text-xs font-bold text-[#5EEAD4] uppercase tracking-wider flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${isListening ? 'bg-rose-500 animate-ping' : 'bg-[#5EEAD4]'}`} />
+        <div className="flex-1 min-h-[220px] p-4 rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-sm flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+              <span className={`w-2 h-2 rounded-full ${isListening ? 'bg-red-500 animate-ping' : 'bg-slate-600'}`} />
               {t.live.liveCaptions} ({language === 'bn-BD' ? 'বাংলা' : 'EN'})
             </span>
             {hasContent && (
               <button
                 type="button"
                 onClick={handleClearAll}
-                className="text-[11px] text-[#B4B9DC] hover:text-white flex items-center gap-1 transition-colors"
+                className="text-[11px] text-slate-400 hover:text-white flex items-center gap-1 transition-colors"
               >
                 <RotateCcw className="w-3 h-3" />
                 {t.live.clearAll}
@@ -228,23 +228,23 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
                 {completedLines.map((line) => (
                   <div
                     key={line.id}
-                    className="p-3.5 rounded-xl bg-[#0E1030] border border-white/10 flex items-start justify-between gap-3"
+                    className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-start justify-between gap-3"
                   >
-                    <p className="font-display text-lg sm:text-xl font-extrabold text-[#5EEAD4] leading-relaxed">
+                    <p className="text-base sm:text-lg font-bold text-emerald-300 leading-relaxed">
                       {line.text}
                     </p>
-                    <span className="text-[10px] font-mono text-[#B4B9DC] shrink-0 mt-1">
+                    <span className="text-[10px] font-mono text-slate-400 shrink-0 mt-0.5">
                       {line.timestamp}
                     </span>
                   </div>
                 ))}
 
                 {(finalText || interimText) && (
-                  <div className="p-3.5 rounded-xl bg-[#0E1030] border border-[#5EEAD4]/40">
-                    <p className="font-display text-xl sm:text-2xl font-extrabold text-white leading-relaxed">
+                  <div className="p-3 rounded-xl bg-slate-800/40 border border-emerald-500/30">
+                    <p className="text-lg sm:text-xl font-extrabold text-white leading-relaxed">
                       {finalText}
                       {interimText && (
-                        <span className="text-[#5EEAD4]/85 font-medium italic ml-1.5">
+                        <span className="text-emerald-400/80 font-medium italic ml-1.5">
                           {interimText}...
                         </span>
                       )}
@@ -254,16 +254,16 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
               </>
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-center py-6">
-                <Sparkles className="w-6 h-6 text-[#5EEAD4]/60 mb-2" />
-                <p className="text-sm text-[#B4B9DC]/80 italic max-w-sm">
+                <Sparkles className="w-6 h-6 text-slate-600 mb-2" />
+                <p className="text-sm text-slate-400 italic max-w-sm">
                   {t.live.captionsPlaceholder}
                 </p>
               </div>
             )}
           </div>
 
-          <div className="flex items-center justify-between pt-2.5 border-t border-white/10">
-            <span className="text-[11px] text-[#B4B9DC] font-medium">
+          <div className="flex items-center justify-between pt-2.5 border-t border-slate-800">
+            <span className="text-[11px] text-slate-400 font-medium">
               {completedLines.length > 0 && `${completedLines.length} line${completedLines.length > 1 ? 's' : ''}`}
             </span>
 
@@ -271,7 +271,7 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
               type="button"
               onClick={handleSendVoiceMessage}
               disabled={!hasContent}
-              className="py-2.5 px-5 rounded-xl sb-accent-btn font-extrabold text-xs transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="py-2.5 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-black text-xs shadow-md transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span>{t.live.transmitVoice}</span>
               <Send className="w-3.5 h-3.5" />
@@ -283,27 +283,27 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
         <div className="space-y-2.5">
           <form onSubmit={handleSendTextMessage} className="flex gap-2">
             <div className="relative flex-1">
-              <Keyboard className="w-4 h-4 text-[#B4B9DC] absolute left-3.5 top-3" />
+              <Keyboard className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               <input
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder={t.live.typePlaceholder}
-                className="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl border border-white/15 focus:border-[#5EEAD4] bg-[#070816] text-white placeholder:text-[#B4B9DC]/50 outline-none"
+                className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-colors bg-[#F5F7FF] text-slate-900"
               />
             </div>
             <button
               type="submit"
               disabled={!inputText.trim()}
-              className="px-4 py-2.5 rounded-xl bg-[#070816] hover:bg-[#141740] border border-white/20 text-white font-bold text-xs transition-all flex items-center gap-1.5 disabled:opacity-40"
+              className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-40"
             >
               <span>{t.live.send}</span>
-              <Send className="w-3.5 h-3.5 text-[#5EEAD4]" />
+              <Send className="w-3.5 h-3.5" />
             </button>
           </form>
 
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 text-xs">
-            <span className="text-[11px] font-bold text-[#B4B9DC] shrink-0">
+            <span className="text-[11px] font-bold text-slate-400 shrink-0">
               {t.live.quickReplies}
             </span>
             {(language === 'bn-BD'
@@ -324,7 +324,7 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
                 key={reply}
                 type="button"
                 onClick={() => handleQuickReply(reply)}
-                className="px-3 py-1 rounded-full bg-[#070816] hover:border-[#5EEAD4]/50 text-[#B4B9DC] hover:text-white text-[11px] font-medium whitespace-nowrap transition-colors border border-white/15"
+                className="px-2.5 py-1 rounded-full bg-[#F5F7FF] hover:bg-[#EEF0FF] text-slate-700 text-[11px] font-medium whitespace-nowrap transition-colors border border-[#E1E7FB]"
               >
                 {reply}
               </button>

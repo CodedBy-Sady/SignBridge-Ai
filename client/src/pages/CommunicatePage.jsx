@@ -18,7 +18,7 @@ export const CommunicatePage = ({ onOpenAuth }) => {
   const [sessionData, setSessionData] = useState(null);
   const [messages, setMessages] = useState([]);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('split'); // 'split' | 'deaf' | 'hearing'
+  const [activeTab, setActiveTab] = useState('split');
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -57,17 +57,17 @@ export const CommunicatePage = ({ onOpenAuth }) => {
 
   if (!isAuthenticated) {
     return (
-      <main id="main-content" className="min-h-[calc(100vh-78px)] sb-page-bg flex items-center justify-center p-6">
-        <div className="max-w-md w-full sb-surface rounded-[24px] p-8 sb-card-shadow text-center space-y-5">
-          <div className="w-16 h-16 rounded-2xl bg-[#5EEAD4]/15 border border-[#5EEAD4]/35 text-[#5EEAD4] mx-auto flex items-center justify-center">
+      <main id="main-content" className="min-h-[calc(100vh-78px)] sb-light-page-bg flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-[#E1E7FB] shadow-xl text-center space-y-5">
+          <div className="w-16 h-16 rounded-3xl bg-[#EEF0FF] text-[#2F55E6] mx-auto flex items-center justify-center shadow-xs">
             <Lock className="w-8 h-8" />
           </div>
 
           <div className="space-y-2">
-            <h1 className="font-display text-2xl font-extrabold text-white tracking-tight">
+            <h1 className="font-display text-2xl font-black text-[#0F172A] tracking-tight">
               {t.live.lockTitle}
             </h1>
-            <p className="text-sm text-[#B4B9DC] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
               {t.live.lockDesc}
             </p>
           </div>
@@ -85,14 +85,14 @@ export const CommunicatePage = ({ onOpenAuth }) => {
             <button
               type="button"
               onClick={() => (onOpenAuth ? onOpenAuth('register') : navigate('/register'))}
-              className="w-full py-3 px-4 rounded-2xl bg-[#070816] hover:bg-white/5 border border-white/15 text-white font-bold text-sm transition-all"
+              className="w-full py-3 px-4 rounded-2xl bg-[#F5F7FF] hover:bg-[#EEF0FF] border border-[#E1E7FB] text-[#0F172A] font-bold text-sm transition-all"
             >
               {t.live.lockRegister}
             </button>
 
             <Link
               to="/"
-              className="block pt-2 text-xs font-semibold text-[#B4B9DC] hover:text-[#5EEAD4]"
+              className="block pt-2 text-xs font-semibold text-slate-400 hover:text-slate-600"
             >
               {t.live.lockBack}
             </Link>
@@ -139,34 +139,34 @@ export const CommunicatePage = ({ onOpenAuth }) => {
   };
 
   return (
-    <div id="main-content" className="min-h-[calc(100vh-78px)] sb-page-bg flex flex-col">
+    <div id="main-content" className="min-h-[calc(100vh-78px)] bg-[#F5F7FF] flex flex-col">
       {/* Top Session Status Ribbon */}
       <section
         aria-label="Active Dialogue Controls and Session Status"
-        className="bg-[#0E1030]/90 border-b border-white/10 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"
+        className="bg-white border-b border-[#E1E7FB] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs"
       >
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#5EEAD4]/15 text-[#5EEAD4] text-xs font-bold border border-[#5EEAD4]/35">
-            <span className="w-2 h-2 rounded-full bg-[#5EEAD4] animate-pulse" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
             <span>{t.live.activeSession}</span>
           </div>
 
-          <h1 className="font-display text-sm sm:text-base font-extrabold text-white hidden sm:inline">
+          <h1 className="font-display text-sm sm:text-base font-black text-[#0F172A] hidden sm:inline">
             {sessionData?.title || 'Live Two-Way Conversation'}
           </h1>
-          <span className="text-white/20 hidden md:inline">|</span>
-          <span className="text-xs text-[#B4B9DC] font-mono hidden md:inline">
+          <span className="text-slate-300 hidden md:inline">|</span>
+          <span className="text-xs text-[#475569] font-mono hidden md:inline">
             {t.live.participant}: {user?.full_name} ({user?.role === 'deaf_user' ? t.nav.deafUser : t.nav.hearingUser})
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex lg:hidden bg-[#070816] p-1 rounded-xl border border-white/15 text-xs font-bold">
+          <div className="flex lg:hidden bg-[#F5F7FF] p-1 rounded-xl border border-[#E1E7FB] text-xs font-bold">
             <button
               type="button"
               onClick={() => setActiveTab('split')}
               className={`px-2.5 py-1 rounded-lg transition-all ${
-                activeTab === 'split' ? 'bg-[#0E1030] text-[#5EEAD4] border border-[#5EEAD4]/40' : 'text-[#B4B9DC]'
+                activeTab === 'split' ? 'bg-white shadow-2xs text-[#2F55E6]' : 'text-[#475569]'
               }`}
             >
               {t.live.splitView}
@@ -175,7 +175,7 @@ export const CommunicatePage = ({ onOpenAuth }) => {
               type="button"
               onClick={() => setActiveTab('deaf')}
               className={`px-2.5 py-1 rounded-lg transition-all ${
-                activeTab === 'deaf' ? 'bg-[#0E1030] text-[#818CF8] border border-[#818CF8]/40' : 'text-[#B4B9DC]'
+                activeTab === 'deaf' ? 'bg-white shadow-2xs text-[#2F55E6]' : 'text-[#475569]'
               }`}
             >
               {t.live.signerTab}
@@ -184,7 +184,7 @@ export const CommunicatePage = ({ onOpenAuth }) => {
               type="button"
               onClick={() => setActiveTab('hearing')}
               className={`px-2.5 py-1 rounded-lg transition-all ${
-                activeTab === 'hearing' ? 'bg-[#0E1030] text-[#5EEAD4] border border-[#5EEAD4]/40' : 'text-[#B4B9DC]'
+                activeTab === 'hearing' ? 'bg-white shadow-2xs text-[#0EA5A0]' : 'text-[#475569]'
               }`}
             >
               {t.live.speakerTab}
@@ -194,7 +194,7 @@ export const CommunicatePage = ({ onOpenAuth }) => {
           <button
             type="button"
             onClick={handleEndSession}
-            className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-400/35 font-bold text-xs transition-colors flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs transition-colors flex items-center gap-1.5"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>{t.live.endSession}</span>

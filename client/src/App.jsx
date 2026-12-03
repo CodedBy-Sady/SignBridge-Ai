@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext';
 import { AccessibilityProvider } from './context/AccessibilityContext';
@@ -12,6 +12,18 @@ import AuthPage from './pages/AuthPage';
 import CommunicatePage from './pages/CommunicatePage';
 import SessionHistoryPage from './pages/SessionHistoryPage';
 import NotFoundPage from './pages/NotFoundPage';
+
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (!hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [pathname, hash]);
+
+  return null;
+}
 
 export function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -32,7 +44,8 @@ export function App() {
         <AuthProvider>
           <AccessibilityProvider>
             <Router>
-              <div className="flex flex-col min-h-screen bg-[#070816] text-white">
+              <ScrollToTop />
+              <div className="flex flex-col min-h-screen bg-slate-50 text-[#0F172A]">
                 {/* Global Accessible Navigation */}
                 <Navbar onOpenAuth={handleOpenAuth} />
 

@@ -126,7 +126,7 @@ export const BrandLogo = ({
     return (
       <div
         className={`inline-flex flex-col items-center justify-center rounded-2xl px-5 py-3 ${
-          isDark ? 'bg-[#141740] border border-white/10' : 'bg-white'
+          isDark ? 'bg-[var(--sb-surface-elevated)] border border-white/10' : 'bg-white'
         } ${className}`}
       >
         <BrandLogoIcon className={iconSizeMap[size] || iconSizeMap.md} showWhiteTile={isDark} />
