@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext';
 import { AccessibilityProvider } from './context/AccessibilityContext';
+import { LanguageProvider } from './context/LanguageContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
@@ -27,38 +28,40 @@ export function App() {
 
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
-      <AuthProvider>
-        <AccessibilityProvider>
-          <Router>
-            <div className="flex flex-col min-h-screen">
-              {/* Global Accessible Navigation */}
-              <Navbar onOpenAuth={handleOpenAuth} />
+      <LanguageProvider>
+        <AuthProvider>
+          <AccessibilityProvider>
+            <Router>
+              <div className="flex flex-col min-h-screen bg-[#070816] text-white">
+                {/* Global Accessible Navigation */}
+                <Navbar onOpenAuth={handleOpenAuth} />
 
-              {/* Application Main Content Routes */}
-              <div className="flex-1">
-                <Routes>
-                  <Route path="/" element={<LandingPage onOpenAuth={handleOpenAuth} />} />
-                  <Route path="/login" element={<AuthPage initialMode="login" />} />
-                  <Route path="/register" element={<AuthPage initialMode="register" />} />
-                  <Route path="/communicate" element={<CommunicatePage onOpenAuth={handleOpenAuth} />} />
-                  <Route path="/history" element={<SessionHistoryPage onOpenAuth={handleOpenAuth} />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Routes>
+                {/* Application Main Content Routes */}
+                <div className="flex-1">
+                  <Routes>
+                    <Route path="/" element={<LandingPage onOpenAuth={handleOpenAuth} />} />
+                    <Route path="/login" element={<AuthPage initialMode="login" />} />
+                    <Route path="/register" element={<AuthPage initialMode="register" />} />
+                    <Route path="/communicate" element={<CommunicatePage onOpenAuth={handleOpenAuth} />} />
+                    <Route path="/history" element={<SessionHistoryPage onOpenAuth={handleOpenAuth} />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Routes>
+                </div>
+
+                {/* Unified Accessible Footer */}
+                <Footer />
+
+                {/* Authentication Modal */}
+                <AuthModal
+                  isOpen={authModalOpen}
+                  onClose={() => setAuthModalOpen(false)}
+                  initialMode={authMode}
+                />
               </div>
-
-              {/* Unified Accessible Footer */}
-              <Footer />
-
-              {/* Authentication Modal */}
-              <AuthModal
-                isOpen={authModalOpen}
-                onClose={() => setAuthModalOpen(false)}
-                initialMode={authMode}
-              />
-            </div>
-          </Router>
-        </AccessibilityProvider>
-      </AuthProvider>
+            </Router>
+          </AccessibilityProvider>
+        </AuthProvider>
+      </LanguageProvider>
     </GoogleOAuthProvider>
   );
 }

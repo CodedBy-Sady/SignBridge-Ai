@@ -1,29 +1,29 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Camera, 
-  CameraOff, 
-  Sparkles, 
-  Volume2, 
-  RotateCcw, 
-  Send, 
-  CheckCircle, 
-  Layers, 
-  Hand, 
-  Plus, 
+import {
+  Camera,
+  CameraOff,
+  Sparkles,
+  Volume2,
+  Send,
+  CheckCircle,
+  Hand,
+  Plus,
   Trash2,
-  HelpCircle,
-  Activity
+  AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import { useWebcam } from '../hooks/useWebcam';
 import { useTextToSpeech } from '../hooks/useTextToSpeech';
 import { useMediaPipe } from '../hooks/useMediaPipe';
 import { SIGN_DICTIONARY, aiService } from '../services/aiService';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { useLanguage } from '../context/LanguageContext';
 
 export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
-  const { videoRef, isActive, isSimulated, statusText, setStatusText, toggleCamera } = useWebcam();
+  const { videoRef, isActive, isSimulated, error: camError, statusText, setStatusText, toggleCamera } = useWebcam();
   const { speak, isSpeaking } = useTextToSpeech();
   const { triggerVisualAlert } = useAccessibility();
+  const { t } = useLanguage();
 
   const [capturedTokens, setCapturedTokens] = useState([]);
   const [reconstructedSentence, setReconstructedSentence] = useState('');
@@ -33,8 +33,7 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
 
   const canvasRef = useRef(null);
 
-  // Real-time MediaPipe Hand Detection & Gesture Classification
-  const { isReady: isMediaPipeReady, handCount, activeGesture } = useMediaPipe({
+  const { activeGesture } = useMediaPipe({
     videoRef,
     canvasRef,
     enabled: isActive,
@@ -44,7 +43,7 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
     },
   });
 
-  // Animated landmark skeleton fallback overlay when camera is running in simulation mode
+  // Animated landmark skeleton fallback overlay when camera runs in simulation fallback
   useEffect(() => {
     if (!isActive || !isSimulated) return;
 
@@ -56,12 +55,11 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
 
     const renderSimulationLandmarks = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-
       const cx = canvas.width / 2 + Math.sin(angle) * 15;
       const cy = canvas.height / 2 + Math.cos(angle * 0.7) * 10;
-      
-      ctx.fillStyle = '#38bdf8';
-      ctx.strokeStyle = '#0284c7';
+
+      ctx.fillStyle = '#5EEAD4';
+      ctx.strokeStyle = '#818CF8';
       ctx.lineWidth = 2;
 
       const fingers = [
@@ -77,9 +75,7 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
         ctx.moveTo(cx, cy);
         for (let j = 1; j <= 3; j++) {
           const segDist = (finger.length / 3) * j;
-          const jointX = cx + Math.sin(finger.angle) * segDist;
-          const jointY = cy - Math.cos(finger.angle) * segDist;
-          ctx.lineTo(jointX, jointY);
+          ctx.lineTo(cx + Math.sin(finger.angle) * segDist, cy - Math.cos(finger.angle) * segDist);
         }
         ctx.stroke();
 
@@ -87,10 +83,9 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
           const segDist = (finger.length / 3) * j;
           const jointX = cx + Math.sin(finger.angle) * segDist;
           const jointY = cy - Math.cos(finger.angle) * segDist;
-
           ctx.beginPath();
           ctx.arc(jointX, jointY, 4, 0, Math.PI * 2);
-          ctx.fillStyle = j === 3 ? '#10b981' : '#38bdf8';
+          ctx.fillStyle = j === 3 ? '#5EEAD4' : '#818CF8';
           ctx.fill();
           ctx.stroke();
         }
@@ -98,7 +93,7 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
 
       ctx.beginPath();
       ctx.arc(cx, cy, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#C084FC';
       ctx.fill();
       ctx.stroke();
 
@@ -107,19 +102,12 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
     };
 
     renderSimulationLandmarks();
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-    };
+    return () => cancelAnimationFrame(animationFrameId);
   }, [isActive, isSimulated]);
 
-  // Add a detected or simulated token
   const handleAddToken = (glossId) => {
     setCapturedTokens((prev) => {
-      // Don't add same token if it was just added last
-      if (prev.length > 0 && prev[prev.length - 1] === glossId) {
-        return prev;
-      }
+      if (prev.length > 0 && prev[prev.length - 1] === glossId) return prev;
       return [...prev, glossId];
     });
     setStatusText(`Added Sign Token: ${glossId}`);
@@ -135,7 +123,6 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
     setStatusText('Tokens cleared');
   };
 
-  // Trigger Gemini sentence reconstruction
   const handleReconstruct = async () => {
     if (capturedTokens.length === 0) return;
     setIsReconstructing(true);
@@ -154,13 +141,11 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
     }
   };
 
-  // Speak synthesized voice for hearing user
   const handleVocalizeTTS = () => {
     if (!reconstructedSentence) return;
     speak(reconstructedSentence);
   };
 
-  // Send turn to shared conversation transcript
   const handleCommitTurn = () => {
     if (!reconstructedSentence) return;
 
@@ -180,57 +165,78 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
     setStatusText('Message sent. Ready for next gesture.');
   };
 
+  const isRequestingCam = statusText === 'Requesting camera access...';
+
   return (
-    <section 
-      aria-label="Deaf User Sign Language Input Panel" 
-      className="flex flex-col h-full bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden"
+    <section
+      aria-label={t.live.signerPanelTitle}
+      className="flex flex-col h-full sb-surface rounded-[24px] overflow-hidden sb-card-shadow"
     >
       {/* Panel Header */}
-      <div className="flex items-center justify-between px-5 py-4 bg-slate-900 text-white border-b border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-brand-500/20 text-brand-400">
+      <div className="flex items-center justify-between px-5 py-4 bg-[#070816]/80 text-white border-b border-white/10 gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-xl bg-[#818CF8]/20 border border-[#818CF8]/40 text-[#818CF8] shrink-0">
             <Hand className="w-5 h-5" />
           </div>
-          <div>
-            <h2 className="text-sm font-bold tracking-tight">Channel 1: Deaf User (Sign-to-Speech)</h2>
-            <p className="text-[11px] text-slate-400">Camera Gesture Analysis • 3D Landmarks • Gemini AI</p>
+          <div className="min-w-0">
+            <h2 className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
+              {t.live.signerPanelTitle}
+            </h2>
+            <p className="text-[11px] text-[#B4B9DC] truncate">{t.live.signerPanelSub}</p>
           </div>
         </div>
 
-        {/* Camera Toggle Button */}
         <button
+          type="button"
           onClick={toggleCamera}
-          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-xs ${
+          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all shrink-0 ${
             isActive
-              ? 'bg-rose-600 hover:bg-rose-700 text-white'
-              : 'bg-brand-600 hover:bg-brand-700 text-white'
+              ? 'bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200'
+              : 'sb-accent-btn'
           }`}
-          aria-label={isActive ? 'Turn off camera' : 'Turn on camera'}
+          aria-label={isActive ? t.live.stopCam : t.live.startCam}
         >
-          {isActive ? <CameraOff className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
-          <span>{isActive ? 'Stop Camera' : 'Start Camera'}</span>
+          {isRequestingCam ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : isActive ? (
+            <CameraOff className="w-4 h-4" />
+          ) : (
+            <Camera className="w-4 h-4" />
+          )}
+          <span>{isActive ? t.live.stopCam : t.live.startCam}</span>
         </button>
       </div>
 
       <div className="p-4 sm:p-5 flex-1 flex flex-col gap-4 overflow-y-auto">
-        
+        {/* Honest capability badge for BdSL */}
+        <div className="px-3.5 py-2 rounded-xl bg-[#070816] border border-white/10 flex items-center justify-between gap-2 text-[11px] text-[#B4B9DC]">
+          <span>{t.live.bdslComingSoon}</span>
+          <span className="px-2 py-0.5 rounded-full bg-[#818CF8]/15 border border-[#818CF8]/35 text-[#818CF8] font-bold shrink-0">
+            {t.footer.comingSoon}
+          </span>
+        </div>
+
+        {/* Camera Permission / Error State */}
+        {camError && (
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-amber-200 text-xs flex items-start gap-2" role="status">
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+            <span>{t.live.camPermDenied}</span>
+          </div>
+        )}
+
         {/* Video / Landmark Viewport */}
-        <div className="relative w-full aspect-video sm:aspect-[16/10] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 flex items-center justify-center">
-          
-          {/* Status Badge Over Video */}
-          <div className="absolute top-3 left-3 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/75 backdrop-blur-md text-[11px] font-semibold text-white border border-white/10 shadow-sm">
-            <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
-            <span>{statusText}</span>
+        <div className="relative w-full aspect-video sm:aspect-[16/10] bg-[#070816] rounded-2xl overflow-hidden border border-white/15 flex items-center justify-center">
+          <div className="absolute top-3 left-3 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#070816]/85 backdrop-blur-md text-[11px] font-semibold text-white border border-white/15">
+            <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#5EEAD4] animate-pulse' : 'bg-[#B4B9DC]/40'}`} />
+            <span>{isRequestingCam ? t.live.camLoading : statusText}</span>
           </div>
 
-          {/* Active Gesture Overlay Pill */}
           {activeGesture && (
-            <div className="absolute top-3 right-3 z-20 px-3 py-1 rounded-xl bg-brand-600/90 text-white font-mono font-bold text-xs shadow-md border border-brand-400/30 animate-pulse">
-              Detected: {activeGesture}
+            <div className="absolute top-3 right-3 z-20 px-3 py-1 rounded-xl bg-[#818CF8] text-[#070816] font-mono font-extrabold text-xs">
+              {activeGesture}
             </div>
           )}
 
-          {/* HTML5 Video Stream */}
           <video
             ref={videoRef}
             autoPlay
@@ -239,7 +245,6 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
             className={`w-full h-full object-cover transform -scale-x-100 ${isActive && !isSimulated ? 'block' : 'hidden'}`}
           />
 
-          {/* Canvas for 3D Hand Landmark Overlay */}
           <canvas
             ref={canvasRef}
             width={640}
@@ -247,49 +252,46 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
             className={`absolute inset-0 w-full h-full pointer-events-none z-10 ${isActive ? 'block' : 'hidden'}`}
           />
 
-          {/* Standby Placeholder when camera is inactive */}
           {!isActive && (
             <div className="text-center p-6 space-y-3">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-[#0E1030] border border-white/15 flex items-center justify-center text-[#5EEAD4]">
                 <Camera className="w-7 h-7" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-slate-300">Camera is in standby</p>
-                <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                  Click 'Start Camera' to begin real-time gesture tracking, or tap the sample signs below.
-                </p>
+                <p className="text-sm font-bold text-white">{t.live.camStandby}</p>
+                <p className="text-xs text-[#B4B9DC] max-w-xs mx-auto">{t.live.camStandbyDesc}</p>
               </div>
               <button
+                type="button"
                 onClick={toggleCamera}
-                className="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs shadow-md transition-all"
+                className="px-4 py-2 rounded-xl sb-accent-btn font-extrabold text-xs transition-all"
               >
-                Turn On Camera
+                {t.live.startCam}
               </button>
             </div>
           )}
 
-          {/* Simulation Notification overlay */}
           {isSimulated && isActive && (
-            <div className="absolute bottom-3 left-3 right-3 z-20 p-2.5 rounded-xl bg-brand-950/80 backdrop-blur-md border border-brand-800 text-brand-200 text-xs flex items-center justify-between">
-              <span>Simulation mode: Interactive landmark overlay active.</span>
-              <span className="font-bold text-[10px] uppercase bg-brand-800 px-2 py-0.5 rounded">Demo Engine</span>
+            <div className="absolute bottom-3 left-3 right-3 z-20 p-2.5 rounded-xl bg-[#0E1030]/90 backdrop-blur-md border border-[#818CF8]/40 text-[#B4B9DC] text-xs flex items-center justify-between">
+              <span>Simulation fallback: Landmark preview active</span>
+              <span className="font-bold text-[10px] uppercase bg-[#818CF8]/25 text-[#818CF8] px-2 py-0.5 rounded">Fallback</span>
             </div>
           )}
         </div>
 
         {/* Quick Sign Vocabulary Trigger Bar */}
-        <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+        <div className="bg-[#070816] p-3.5 rounded-2xl border border-white/10 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <span>⚡ Clickable Sign Tokens</span>
-              <span className="text-[10px] font-normal text-slate-500">(Tap to insert sign)</span>
+            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+              <span>{t.live.clickTokens}</span>
+              <span className="text-[11px] font-normal text-[#B4B9DC]">{t.live.tapInsert}</span>
             </span>
             <button
               type="button"
               onClick={() => setShowDictionary(!showDictionary)}
-              className="text-xs font-semibold text-brand-600 hover:underline"
+              className="text-xs font-semibold text-[#5EEAD4] hover:underline"
             >
-              {showDictionary ? 'Hide Catalog' : 'View Vocabulary'}
+              {showDictionary ? t.live.hideVocab : t.live.viewVocab}
             </button>
           </div>
 
@@ -299,65 +301,66 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
                 key={sign}
                 type="button"
                 onClick={() => handleAddToken(sign)}
-                className="px-2.5 py-1 rounded-xl bg-white border border-slate-300 hover:border-brand-500 hover:bg-brand-50 text-slate-700 hover:text-brand-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1 active:scale-95"
+                className="px-2.5 py-1 rounded-xl bg-[#0E1030] border border-white/15 hover:border-[#5EEAD4]/60 text-white text-xs font-bold transition-all flex items-center gap-1 active:scale-95"
               >
-                <Plus className="w-3 h-3 text-slate-400" />
+                <Plus className="w-3 h-3 text-[#5EEAD4]" />
                 <span>{sign}</span>
               </button>
             ))}
           </div>
 
           {showDictionary && (
-            <div className="pt-2 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-36 overflow-y-auto">
+            <div className="pt-2 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-36 overflow-y-auto">
               {SIGN_DICTIONARY.map((item) => (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => handleAddToken(item.id)}
-                  className="p-2 text-left rounded-xl bg-white border border-slate-200 hover:border-brand-400 text-xs transition-colors"
+                  className="p-2 text-left rounded-xl bg-[#0E1030] border border-white/10 hover:border-[#5EEAD4]/50 text-xs transition-colors"
                 >
-                  <p className="font-bold text-slate-800">{item.id}</p>
-                  <p className="text-[10px] text-slate-500 truncate">{item.description}</p>
+                  <p className="font-bold text-white">{item.id}</p>
+                  <p className="text-[10px] text-[#B4B9DC] truncate">{item.description}</p>
                 </button>
               ))}
             </div>
           )}
         </div>
 
-        {/* Captured Sign Tokens Box */}
-        <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-              <span>Captured Sign Tokens</span>
-              <span className="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">
+        {/* Captured Sign Tokens */}
+        <div className="bg-[#070816] p-3.5 rounded-2xl border border-white/10 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-white flex items-center gap-1.5">
+              <span>{t.live.capturedSigns}</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#0E1030] border border-white/15 text-[#5EEAD4] text-[10px] font-bold">
                 {capturedTokens.length}
               </span>
             </span>
             {capturedTokens.length > 0 && (
               <button
+                type="button"
                 onClick={handleClearTokens}
-                className="text-[11px] font-semibold text-rose-600 hover:underline flex items-center gap-1"
+                className="text-[11px] font-semibold text-rose-400 hover:underline flex items-center gap-1"
               >
                 <Trash2 className="w-3 h-3" />
-                Clear
+                {t.live.clear}
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 min-h-[44px] p-2 bg-white rounded-xl border border-slate-200">
+          <div className="flex flex-wrap items-center gap-1.5 min-h-[44px] p-2 bg-[#0E1030] rounded-xl border border-white/10">
             {capturedTokens.length === 0 ? (
-              <span className="text-xs text-slate-400 italic">
-                No sign tokens captured yet. Perform gestures in front of camera or click the token buttons above.
-              </span>
+              <span className="text-xs text-[#B4B9DC]/70 italic">{t.live.noTokens}</span>
             ) : (
               capturedTokens.map((token, idx) => (
                 <span
                   key={`${token}-${idx}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 font-bold text-xs border border-brand-200 shadow-2xs animate-fadeIn"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#818CF8]/20 text-white font-mono-token font-bold text-xs border border-[#818CF8]/40"
                 >
                   <span>{token}</span>
                   <button
+                    type="button"
                     onClick={() => handleRemoveToken(idx)}
-                    className="hover:text-rose-600 focus:outline-none text-sm font-black"
+                    className="hover:text-rose-400 text-sm font-black ml-0.5"
                     aria-label={`Remove token ${token}`}
                   >
                     ×
@@ -367,77 +370,74 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
             )}
           </div>
 
-          {/* Reconstruct Sentence Button */}
           <button
+            type="button"
             onClick={handleReconstruct}
             disabled={capturedTokens.length === 0 || isReconstructing}
-            className="w-full mt-2.5 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40"
+            className="w-full py-2.5 px-3 rounded-xl bg-[#0E1030] hover:bg-[#141740] border border-[#818CF8]/45 text-white text-xs font-bold transition-all flex items-center justify-center gap-2 disabled:opacity-40"
           >
             {isReconstructing ? (
               <>
-                <span className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white border-t-transparent" />
-                <span>Reconstructing via Gemini AI...</span>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#5EEAD4]" />
+                <span>{t.live.reconstructingBtn}</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Convert to Natural Sentence (Gemini AI)</span>
+                <Sparkles className="w-3.5 h-3.5 text-[#5EEAD4]" />
+                <span>{t.live.reconstructBtn}</span>
               </>
             )}
           </button>
         </div>
 
-        {/* Reconstructed Sentence Display */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-brand-50 to-sky-50 border border-brand-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between text-xs text-brand-900 font-bold">
+        {/* Reconstructed Sentence + Speak Button */}
+        <div className="p-4 rounded-2xl bg-[#070816] border border-[#5EEAD4]/35 space-y-3">
+          <div className="flex items-center justify-between text-xs text-white font-bold">
             <span className="flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-brand-600" />
-              Reconstructed Fluent Sentence:
+              <CheckCircle className="w-4 h-4 text-[#5EEAD4]" />
+              {t.live.sentenceLabel}
             </span>
-            <span className="text-[11px] font-mono text-brand-600 bg-brand-100/80 px-2 py-0.5 rounded-full">
-              Confidence: {Math.round(confidenceScore * 100)}%
+            <span className="text-[11px] font-mono text-[#5EEAD4] bg-[#0E1030] border border-[#5EEAD4]/30 px-2.5 py-0.5 rounded-full">
+              {t.live.confidence}: {Math.round(confidenceScore * 100)}%
             </span>
           </div>
 
-          <div className="min-h-[50px] flex items-center">
+          <div className="min-h-[48px] flex items-center">
             {reconstructedSentence ? (
-              <p className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
-                "{reconstructedSentence}"
+              <p className="font-display text-base sm:text-lg font-extrabold text-white leading-snug">
+                “{reconstructedSentence}”
               </p>
             ) : (
-              <p className="text-xs text-slate-400 italic">
-                Synthesized natural sentence will appear here in clear typography.
-              </p>
+              <p className="text-xs text-[#B4B9DC]/70 italic">{t.live.sentencePlaceholder}</p>
             )}
           </div>
 
-          {/* Actions: Vocalize & Send */}
-          <div className="flex items-center gap-2 pt-1">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
             <button
+              type="button"
               onClick={handleVocalizeTTS}
               disabled={!reconstructedSentence || isSpeaking}
-              className={`flex-1 py-2 px-3 rounded-xl border font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${
+              className={`flex-1 py-2.5 px-3 rounded-xl border font-bold text-xs transition-all flex items-center justify-center gap-1.5 ${
                 isSpeaking
-                  ? 'bg-amber-100 border-amber-300 text-amber-900 animate-pulse'
-                  : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-800'
+                  ? 'bg-[#5EEAD4]/20 border-[#5EEAD4] text-[#5EEAD4]'
+                  : 'bg-[#0E1030] hover:bg-[#141740] border-white/20 text-white'
               } disabled:opacity-40`}
-              title="Vocalize for Hearing Participant via Text-to-Speech"
             >
-              <Volume2 className="w-4 h-4 text-brand-600" />
-              <span>{isSpeaking ? 'Speaking Output...' : 'Speak for Hearing User'}</span>
+              <Volume2 className="w-4 h-4 text-[#5EEAD4]" />
+              <span>{isSpeaking ? t.live.speakingBtn : t.live.speakBtn}</span>
             </button>
 
             <button
+              type="button"
               onClick={handleCommitTurn}
               disabled={!reconstructedSentence}
-              className="py-2.5 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 transition-all flex items-center gap-1.5 disabled:opacity-40"
+              className="py-2.5 px-5 rounded-xl sb-accent-btn font-extrabold text-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-40"
             >
-              <span>Send Turn</span>
+              <span>{t.live.sendTurn}</span>
               <Send className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
-
       </div>
     </section>
   );
