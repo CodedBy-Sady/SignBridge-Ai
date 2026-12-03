@@ -10,6 +10,8 @@
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
     "build:client": "npm run build --prefix client",
+    "cap:build": "npm run cap:build --prefix client",
+    "cap:open": "npm run cap:open --prefix client",
     "start": "npm start --prefix server"
   },
   "devDependencies": {

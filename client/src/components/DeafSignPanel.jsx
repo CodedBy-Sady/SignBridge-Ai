@@ -15,7 +15,7 @@ import {
 import { useWebcam } from '../hooks/useWebcam';
 import { useTextToSpeech } from '../hooks/useTextToSpeech';
 import { useMediaPipe } from '../hooks/useMediaPipe';
-import { SIGN_DICTIONARY, aiService } from '../services/aiService';
+import { SIGN_DICTIONARY, BDSL_DICTIONARY, aiService } from '../services/aiService';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -24,6 +24,10 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
   const { speak, isSpeaking } = useTextToSpeech();
   const { triggerVisualAlert } = useAccessibility();
   const { t } = useLanguage();
+
+  // Language Mode: 'bdsl' (Bangla 60 Words) or 'asl' (American Sign Language)
+  const [signMode, setSignMode] = useState('bdsl');
+  const [selectedCategory, setSelectedCategory] = useState('all');
 
   const [capturedTokens, setCapturedTokens] = useState([]);
   const [reconstructedSentence, setReconstructedSentence] = useState('');
@@ -37,8 +41,9 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
     videoRef,
     canvasRef,
     enabled: isActive,
+    lang: signMode,
     onGestureDetected: (gesture, confidence) => {
-      setStatusText(`Recognized Gesture: ${gesture} (${Math.round(confidence * 100)}%)`);
+      setStatusText(`Recognized: ${gesture} (${Math.round(confidence * 100)}%)`);
       handleAddToken(gesture);
     },
   });
@@ -106,7 +111,9 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
 
   const handleAddToken = (glossId) => {
     setCapturedTokens((prev) => {
-      if (prev.length > 0 && prev[prev.length - 1] === glossId) return prev;
+      if (prev.length > 0 && prev[prev.length - 1] === glossId) {
+        return prev;
+      }
       return [...prev, glossId];
     });
     setStatusText(`Added Sign Token: ${glossId}`);
@@ -122,16 +129,31 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
     setStatusText('Tokens cleared');
   };
 
+  // Switch between BdSL and ASL modes
+  const handleModeSwitch = (mode) => {
+    if (mode === signMode) return;
+    setSignMode(mode);
+    setCapturedTokens([]);
+    setReconstructedSentence('');
+    setSelectedCategory('all');
+    setStatusText(`Switched to ${mode === 'bdsl' ? 'BdSL (Bangla 60 Words)' : 'ASL (36 Signs)'} mode`);
+  };
+
+  // Trigger Gemini sentence reconstruction
   const handleReconstruct = async () => {
     if (capturedTokens.length === 0) return;
     setIsReconstructing(true);
-    setStatusText('Reconstructing natural sentence via Gemini AI...');
+    setStatusText(
+      signMode === 'bdsl'
+        ? 'জেমিনি এআই দিয়ে পূর্ণাঙ্গ বাংলা বাক্য তৈরি হচ্ছে...'
+        : 'Reconstructing natural sentence via Gemini AI...'
+    );
 
     try {
-      const result = await aiService.reconstructSentence(capturedTokens, sessionHistory);
+      const result = await aiService.reconstructSentence(capturedTokens, sessionHistory, signMode);
       setReconstructedSentence(result.sentence);
       setConfidenceScore(result.confidence || 0.95);
-      setStatusText('Natural sentence synthesized');
+      setStatusText(signMode === 'bdsl' ? 'বাংলা বাক্য সফলভাবে প্রস্তুত' : 'Natural sentence synthesized');
     } catch (err) {
       console.error(err);
       setStatusText('Reconstruction failed');
@@ -154,6 +176,7 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
       raw_content: capturedTokens.join(' '),
       final_content: reconstructedSentence,
       confidence_score: confidenceScore,
+      lang: signMode,
     });
 
     speak(reconstructedSentence);
@@ -166,52 +189,97 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
 
   const isRequestingCam = statusText === 'Requesting camera access...';
 
+  // Filtered dictionary items based on active mode & category
+  const activeDictionary = signMode === 'bdsl' ? BDSL_DICTIONARY : SIGN_DICTIONARY;
+  const filteredDictionary =
+    selectedCategory === 'all'
+      ? activeDictionary
+      : activeDictionary.filter((item) => item.category === selectedCategory);
+
+  // Quick preset signs for immediate testing
+  const quickSigns =
+    signMode === 'bdsl'
+      ? ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'বাবা', 'মা', 'ভাই', 'বোন', 'চা', 'জুতা']
+      : ['HELLO', 'HELP', 'DOCTOR', 'WHERE', 'RESTROOM', 'THANK YOU', 'PLEASE', 'YES', 'NO'];
+
   return (
     <section
       aria-label={t.live.signerPanelTitle}
       className="flex flex-col h-full bg-white rounded-3xl border border-[#E1E7FB] shadow-sm overflow-hidden"
     >
       {/* Panel Header */}
-      <div className="flex items-center justify-between px-5 py-4 bg-slate-900 text-white border-b border-slate-800 gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-slate-900 text-white border-b border-slate-800">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div className="p-2 rounded-xl bg-brand-500/20 text-brand-400 shrink-0">
             <Hand className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-display text-sm sm:text-base font-bold tracking-tight text-white truncate">
-              {t.live.signerPanelTitle}
-            </h2>
-            <p className="text-[11px] text-slate-400 truncate">{t.live.signerPanelSub}</p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="font-display text-sm font-bold tracking-tight text-white">
+                {t.live.signerPanelTitle}
+              </h2>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-black tracking-wide ${
+                  signMode === 'bdsl'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-brand-500/20 text-brand-300 border border-brand-500/30'
+                }`}
+              >
+                {signMode === 'bdsl' ? '🇧🇩 BdSL 60 Words' : '🇺🇸 ASL 36 Signs'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400 truncate">
+              Dual Inference Engine • 3D Hand Landmarks • Gemini LLM
+            </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={toggleCamera}
-          className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 ${
-            isActive ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-brand-600 hover:bg-brand-700 text-white'
-          }`}
-          aria-label={isActive ? t.live.stopCam : t.live.startCam}
-        >
-          {isRequestingCam ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : isActive ? (
-            <CameraOff className="w-4 h-4" />
-          ) : (
-            <Camera className="w-4 h-4" />
-          )}
-          <span>{isActive ? t.live.stopCam : t.live.startCam}</span>
-        </button>
+        {/* Right Header Controls: Mode Selector & Camera Toggle */}
+        <div className="flex items-center gap-2">
+          <div className="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('bdsl')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                signMode === 'bdsl' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-300 hover:text-white'
+              }`}
+              title="Bangla Sign Language - BdSLW60 Dataset (60 Words)"
+            >
+              🇧🇩 বাংলা সাইন
+            </button>
+            <button
+              type="button"
+              onClick={() => handleModeSwitch('asl')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                signMode === 'asl' ? 'bg-brand-600 text-white shadow-xs' : 'text-slate-300 hover:text-white'
+              }`}
+              title="American Sign Language (36 Classes)"
+            >
+              🇺🇸 ASL
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={toggleCamera}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shadow-xs shrink-0 ${
+              isActive ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-brand-600 hover:bg-brand-700 text-white'
+            }`}
+            aria-label={isActive ? t.live.stopCam : t.live.startCam}
+          >
+            {isRequestingCam ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : isActive ? (
+              <CameraOff className="w-4 h-4" />
+            ) : (
+              <Camera className="w-4 h-4" />
+            )}
+            <span>{isActive ? t.live.stopCam : t.live.startCam}</span>
+          </button>
+        </div>
       </div>
 
       <div className="p-4 sm:p-5 flex-1 flex flex-col gap-4 overflow-y-auto">
-        <div className="px-3.5 py-2 rounded-xl bg-[#F5F7FF] border border-[#E1E7FB] flex items-center justify-between gap-2 text-[11px] text-[#475569]">
-          <span>{t.live.bdslComingSoon}</span>
-          <span className="px-2 py-0.5 rounded-full bg-white border border-[#D9DDFB] text-[#4338CA] font-bold shrink-0">
-            {t.footer.comingSoon}
-          </span>
-        </div>
-
         {camError && (
           <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2" role="status">
             <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
@@ -226,9 +294,20 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
             <span>{isRequestingCam ? t.live.camLoading : statusText}</span>
           </div>
 
+          {/* Active Engine Badge */}
+          <div className="absolute bottom-3 left-3 z-20 px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md text-[10px] font-mono text-slate-300 border border-white/10">
+            Engine: {signMode === 'bdsl' ? 'BdSL-60-RandomForest (94.07%)' : 'ASL-36-RandomForest (98.4%)'}
+          </div>
+
           {activeGesture && (
-            <div className="absolute top-3 right-3 z-20 px-3 py-1 rounded-xl bg-brand-600/90 text-white font-mono font-bold text-xs shadow-md border border-brand-400/30">
-              {activeGesture}
+            <div
+              className={`absolute top-3 right-3 z-20 px-3.5 py-1.5 rounded-xl font-bold text-sm shadow-lg border animate-bounce ${
+                signMode === 'bdsl'
+                  ? 'bg-emerald-600/95 text-white border-emerald-400/40'
+                  : 'bg-brand-600/95 text-white border-brand-400/40'
+              }`}
+            >
+              চিহ্নিত: {activeGesture}
             </div>
           )}
 
@@ -253,8 +332,14 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
                 <Camera className="w-7 h-7" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-slate-300">{t.live.camStandby}</p>
-                <p className="text-xs text-slate-500 max-w-xs mx-auto">{t.live.camStandbyDesc}</p>
+                <p className="text-sm font-semibold text-slate-300">
+                  {signMode === 'bdsl' ? 'বাংলা সাইন ক্যামেরা স্ট্যান্ডবাই মোডে আছে' : t.live.camStandby}
+                </p>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  {signMode === 'bdsl'
+                    ? 'ক্যামেরা চালু করে হাতের অঙ্গভঙ্গি করুন অথবা নিচের ৬০টি বাংলা সাইন থেকে যেকোনো শব্দে ক্লিক করুন।'
+                    : t.live.camStandbyDesc}
+                </p>
               </div>
               <button
                 type="button"
@@ -267,9 +352,8 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
           )}
 
           {isSimulated && isActive && (
-            <div className="absolute bottom-3 left-3 right-3 z-20 p-2.5 rounded-xl bg-brand-950/80 backdrop-blur-md border border-brand-800 text-brand-200 text-xs flex items-center justify-between">
-              <span>Simulation fallback: Landmark preview active</span>
-              <span className="font-bold text-[10px] uppercase bg-brand-800 px-2 py-0.5 rounded">Fallback</span>
+            <div className="absolute bottom-3 right-3 z-20 p-2 rounded-xl bg-brand-950/80 backdrop-blur-md border border-brand-800 text-brand-200 text-xs flex items-center gap-2">
+              <span className="font-bold text-[10px] uppercase bg-brand-800 px-2 py-0.5 rounded">Demo Engine</span>
             </div>
           )}
         </div>
@@ -277,26 +361,41 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
         {/* Quick Sign Vocabulary Trigger Bar */}
         <div className="bg-[#F5F7FF] p-3.5 rounded-2xl border border-[#E1E7FB] space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
-              <span>{t.live.clickTokens}</span>
-              <span className="text-[11px] font-normal text-[#475569]">{t.live.tapInsert}</span>
+            <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <span>⚡ {signMode === 'bdsl' ? 'জনপ্রিয় বাংলা সাইন টোকেন' : t.live.clickTokens}</span>
+              <span className="text-[10px] font-normal text-slate-500">
+                ({signMode === 'bdsl' ? 'ক্লিক করলেই বাক্যে যুক্ত হবে' : t.live.tapInsert})
+              </span>
             </span>
             <button
               type="button"
               onClick={() => setShowDictionary(!showDictionary)}
-              className="text-xs font-semibold text-[#2F55E6] hover:underline"
+              className="text-xs font-bold text-brand-600 hover:text-brand-800 hover:underline flex items-center gap-1"
             >
-              {showDictionary ? t.live.hideVocab : t.live.viewVocab}
+              <span>
+                {showDictionary
+                  ? signMode === 'bdsl'
+                    ? 'ক্যাটালগ লুকান'
+                    : t.live.hideVocab
+                  : signMode === 'bdsl'
+                  ? `সব শব্দ দেখুন (${activeDictionary.length})`
+                  : `${t.live.viewVocab} (${activeDictionary.length})`}
+              </span>
             </button>
           </div>
 
+          {/* Quick preset buttons */}
           <div className="flex flex-wrap gap-1.5">
-            {['HELLO', 'HELP', 'DOCTOR', 'WHERE', 'RESTROOM', 'THANK YOU', 'PLEASE', 'YES', 'NO'].map((sign) => (
+            {quickSigns.map((sign) => (
               <button
                 key={sign}
                 type="button"
                 onClick={() => handleAddToken(sign)}
-                className="px-2.5 py-1 rounded-xl bg-white border border-slate-300 hover:border-brand-500 hover:bg-brand-50 text-slate-700 hover:text-brand-700 text-xs font-bold transition-all shadow-2xs flex items-center gap-1 active:scale-95"
+                className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-2xs flex items-center gap-1 active:scale-95 ${
+                  signMode === 'bdsl'
+                    ? 'bg-white border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-slate-800 hover:text-emerald-800'
+                    : 'bg-white border-slate-200 hover:border-brand-500 hover:bg-brand-50 text-slate-800 hover:text-brand-800'
+                }`}
               >
                 <Plus className="w-3 h-3 text-slate-400" />
                 <span>{sign}</span>
@@ -304,29 +403,67 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
             ))}
           </div>
 
+          {/* Expanded Full Vocabulary Catalog */}
           {showDictionary && (
-            <div className="pt-2 border-t border-[#E1E7FB] grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-36 overflow-y-auto">
-              {SIGN_DICTIONARY.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleAddToken(item.id)}
-                  className="p-2 text-left rounded-xl bg-white border border-slate-200 hover:border-brand-400 text-xs transition-colors"
-                >
-                  <p className="font-bold text-slate-800">{item.id}</p>
-                  <p className="text-[10px] text-slate-500 truncate">{item.description}</p>
-                </button>
-              ))}
+            <div className="pt-3 border-t border-[#E1E7FB] space-y-2">
+              {signMode === 'bdsl' && (
+                <div className="flex flex-wrap gap-1 pb-1">
+                  {[
+                    { id: 'all', label: 'সকল শব্দ (৬০)' },
+                    { id: 'family', label: 'পরিবার (১৪)' },
+                    { id: 'food', label: 'খাবার (১৪)' },
+                    { id: 'items', label: 'দৈনন্দিন (১২)' },
+                    { id: 'household', label: 'গৃহস্থালি (১০)' },
+                    { id: 'medical', label: 'চিকিৎসা (১০)' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setSelectedCategory(tab.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                        selectedCategory === tab.id
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 max-h-48 overflow-y-auto pr-1">
+                {filteredDictionary.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleAddToken(item.id)}
+                    className="p-2 text-left rounded-xl bg-white border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-xs transition-colors flex flex-col justify-between"
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <p className="font-bold text-slate-900">{item.id}</p>
+                      {item.wId && (
+                        <span className="text-[9px] font-mono font-bold text-emerald-600 bg-emerald-100 px-1 py-0.5 rounded">
+                          {item.wId}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                      {item.label || item.description}
+                    </p>
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
 
-        {/* Captured Sign Tokens */}
-        <div className="bg-[#F5F7FF] p-3.5 rounded-2xl border border-[#E1E7FB] space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
-              <span>{t.live.capturedSigns}</span>
-              <span className="px-2 py-0.5 rounded-full bg-white border border-[#D9DDFB] text-[#4338CA] text-[10px] font-bold">
+        {/* Captured Sign Tokens Box */}
+        <div className="bg-[#F5F7FF] p-3.5 rounded-2xl border border-[#E1E7FB]">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <span>{signMode === 'bdsl' ? 'সংগৃহীত সাইন শব্দসমূহ' : t.live.capturedSigns}</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-white border border-[#D9DDFB] text-slate-700 text-[10px] font-bold">
                 {capturedTokens.length}
               </span>
             </span>
@@ -337,25 +474,33 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
                 className="text-[11px] font-semibold text-rose-600 hover:underline flex items-center gap-1"
               >
                 <Trash2 className="w-3 h-3" />
-                {t.live.clear}
+                <span>{signMode === 'bdsl' ? 'মুছে ফেলুন' : t.live.clear}</span>
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 min-h-[44px] p-2 bg-white rounded-xl border border-[#E1E7FB]">
+          <div className="flex flex-wrap items-center gap-1.5 min-h-[46px] p-2 bg-white rounded-xl border border-[#E1E7FB]">
             {capturedTokens.length === 0 ? (
-              <span className="text-xs text-slate-400 italic">{t.live.noTokens}</span>
+              <span className="text-xs text-slate-400 italic">
+                {signMode === 'bdsl'
+                  ? 'কোনো সাইন টোকেন এখনো যুক্ত হয়নি। ক্যামেরার সামনে সাইন করুন অথবা ওপরের শব্দগুলোতে ক্লিক করুন।'
+                  : t.live.noTokens}
+              </span>
             ) : (
               capturedTokens.map((token, idx) => (
                 <span
                   key={`${token}-${idx}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-100 text-brand-800 font-bold text-xs border border-brand-200 shadow-2xs"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg font-bold text-xs border shadow-2xs ${
+                    signMode === 'bdsl'
+                      ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                      : 'bg-brand-100 text-brand-800 border-brand-200'
+                  }`}
                 >
                   <span>{token}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveToken(idx)}
-                    className="hover:text-rose-600 text-sm font-black ml-0.5"
+                    className="hover:text-rose-600 focus:outline-none text-sm font-black leading-none ml-0.5"
                     aria-label={`Remove token ${token}`}
                   >
                     ×
@@ -369,30 +514,46 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
             type="button"
             onClick={handleReconstruct}
             disabled={capturedTokens.length === 0 || isReconstructing}
-            className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40"
+            className={`w-full mt-2.5 py-2.5 px-3 rounded-xl text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40 ${
+              signMode === 'bdsl' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-slate-900 hover:bg-slate-800'
+            }`}
           >
             {isReconstructing ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>{t.live.reconstructingBtn}</span>
+                <span>
+                  {signMode === 'bdsl' ? 'Gemini AI দিয়ে বাংলা বাক্য তৈরি হচ্ছে...' : t.live.reconstructingBtn}
+                </span>
               </>
             ) : (
               <>
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>{t.live.reconstructBtn}</span>
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>
+                  {signMode === 'bdsl' ? 'Gemini AI দিয়ে পূর্ণাঙ্গ বাংলা বাক্য তৈরি করুন' : t.live.reconstructBtn}
+                </span>
               </>
             )}
           </button>
         </div>
 
         {/* Reconstructed Sentence Display */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-brand-50 to-sky-50 border border-brand-200 shadow-xs space-y-3">
-          <div className="flex items-center justify-between text-xs text-brand-900 font-bold">
+        <div
+          className={`p-4 rounded-2xl border shadow-xs space-y-3 ${
+            signMode === 'bdsl'
+              ? 'bg-gradient-to-br from-emerald-50/80 to-teal-50/80 border-emerald-200'
+              : 'bg-gradient-to-br from-brand-50 to-sky-50 border-brand-200'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs font-bold text-slate-800">
             <span className="flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-brand-600" />
-              {t.live.sentenceLabel}
+              <CheckCircle className={`w-4 h-4 ${signMode === 'bdsl' ? 'text-emerald-600' : 'text-brand-600'}`} />
+              <span>{signMode === 'bdsl' ? 'পুনর্গঠিত অর্থবহ বাংলা বাক্য:' : t.live.sentenceLabel}</span>
             </span>
-            <span className="text-[11px] font-mono text-brand-600 bg-brand-100/80 px-2.5 py-0.5 rounded-full">
+            <span
+              className={`text-[11px] font-mono px-2 py-0.5 rounded-full ${
+                signMode === 'bdsl' ? 'bg-emerald-100 text-emerald-800' : 'bg-brand-100 text-brand-700'
+              }`}
+            >
               {t.live.confidence}: {Math.round(confidenceScore * 100)}%
             </span>
           </div>
@@ -403,7 +564,11 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
                 “{reconstructedSentence}”
               </p>
             ) : (
-              <p className="text-xs text-slate-400 italic">{t.live.sentencePlaceholder}</p>
+              <p className="text-xs text-slate-400 italic">
+                {signMode === 'bdsl'
+                  ? 'উপরে শব্দ যুক্ত করে বোতামে চাপ দিলে এখানে ব্যাকরণসম্মত প্রাকৃতিক বাংলা বাক্য আসবে।'
+                  : t.live.sentencePlaceholder}
+              </p>
             )}
           </div>
 
@@ -418,17 +583,27 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
                   : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-800'
               } disabled:opacity-40`}
             >
-              <Volume2 className="w-4 h-4 text-brand-600" />
-              <span>{isSpeaking ? t.live.speakingBtn : t.live.speakBtn}</span>
+              <Volume2 className="w-4 h-4 text-emerald-600" />
+              <span>
+                {isSpeaking
+                  ? 'উচ্চারণ করা হচ্ছে...'
+                  : signMode === 'bdsl'
+                  ? 'বাংলায় পড়ে শুনুন (TTS)'
+                  : t.live.speakBtn}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={handleCommitTurn}
               disabled={!reconstructedSentence}
-              className="py-2.5 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-500/20 transition-all flex items-center justify-center gap-1.5 disabled:opacity-40"
+              className={`py-2.5 px-5 rounded-xl text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 disabled:opacity-40 ${
+                signMode === 'bdsl'
+                  ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20'
+                  : 'bg-brand-600 hover:bg-brand-700 shadow-brand-500/20'
+              }`}
             >
-              <span>{t.live.sendTurn}</span>
+              <span>{signMode === 'bdsl' ? 'বার্তা পাঠান' : t.live.sendTurn}</span>
               <Send className="w-3.5 h-3.5" />
             </button>
           </div>
