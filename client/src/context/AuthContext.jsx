@@ -26,24 +26,59 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(false);
   }, []);
 
+  const continueAsGuest = (role = 'deaf_user', name = 'Soliman Sady (Demo)', email = 'sady@signbridge.ai') => {
+    const demoUser = {
+      id: `local-usr-${Date.now()}`,
+      full_name: name || 'Soliman Sady',
+      email: email || 'sady@signbridge.ai',
+      role: role || 'deaf_user',
+      is_guest: true,
+      created_at: new Date().toISOString()
+    };
+    const demoToken = `local-jwt-${Date.now()}`;
+    setToken(demoToken);
+    setUser(demoUser);
+    localStorage.setItem('signbridge_token', demoToken);
+    localStorage.setItem('signbridge_user', JSON.stringify(demoUser));
+    return demoUser;
+  };
+
   const login = async (email, password) => {
-    const res = await authAPI.login({ email, password });
-    const { token: receivedToken, user: receivedUser } = res.data;
-    setToken(receivedToken);
-    setUser(receivedUser);
-    localStorage.setItem('signbridge_token', receivedToken);
-    localStorage.setItem('signbridge_user', JSON.stringify(receivedUser));
-    return receivedUser;
+    try {
+      const res = await authAPI.login({ email, password });
+      const { token: receivedToken, user: receivedUser } = res.data;
+      setToken(receivedToken);
+      setUser(receivedUser);
+      localStorage.setItem('signbridge_token', receivedToken);
+      localStorage.setItem('signbridge_user', JSON.stringify(receivedUser));
+      return receivedUser;
+    } catch (err) {
+      // If network is unreachable on mobile APK, enter seamless offline demo mode
+      if (!err.response || err.message === 'Network Error' || err.code === 'ERR_NETWORK') {
+        console.warn('[AuthContext] Backend unreachable on mobile, creating local offline session');
+        const fallbackName = email ? email.split('@')[0] : 'Demo User';
+        return continueAsGuest('deaf_user', fallbackName, email || 'demo@signbridge.ai');
+      }
+      throw err;
+    }
   };
 
   const register = async ({ full_name, email, password, role = 'deaf_user' }) => {
-    const res = await authAPI.register({ full_name, email, password, role });
-    const { token: receivedToken, user: receivedUser } = res.data;
-    setToken(receivedToken);
-    setUser(receivedUser);
-    localStorage.setItem('signbridge_token', receivedToken);
-    localStorage.setItem('signbridge_user', JSON.stringify(receivedUser));
-    return receivedUser;
+    try {
+      const res = await authAPI.register({ full_name, email, password, role });
+      const { token: receivedToken, user: receivedUser } = res.data;
+      setToken(receivedToken);
+      setUser(receivedUser);
+      localStorage.setItem('signbridge_token', receivedToken);
+      localStorage.setItem('signbridge_user', JSON.stringify(receivedUser));
+      return receivedUser;
+    } catch (err) {
+      if (!err.response || err.message === 'Network Error' || err.code === 'ERR_NETWORK') {
+        console.warn('[AuthContext] Backend unreachable on mobile, registering as local account');
+        return continueAsGuest(role, full_name || email.split('@')[0], email);
+      }
+      throw err;
+    }
   };
 
   const googleLogin = async (tokenOrOptions, role = 'deaf_user', demoUser = null) => {
@@ -63,13 +98,20 @@ export const AuthProvider = ({ children }) => {
       };
     }
 
-    const res = await authAPI.googleAuth(payload);
-    const { token: receivedToken, user: receivedUser } = res.data;
-    setToken(receivedToken);
-    setUser(receivedUser);
-    localStorage.setItem('signbridge_token', receivedToken);
-    localStorage.setItem('signbridge_user', JSON.stringify(receivedUser));
-    return receivedUser;
+    try {
+      const res = await authAPI.googleAuth(payload);
+      const { token: receivedToken, user: receivedUser } = res.data;
+      setToken(receivedToken);
+      setUser(receivedUser);
+      localStorage.setItem('signbridge_token', receivedToken);
+      localStorage.setItem('signbridge_user', JSON.stringify(receivedUser));
+      return receivedUser;
+    } catch (err) {
+      console.warn('[AuthContext] Google auth backend unreachable, using Google demo profile');
+      const fallbackName = payload?.demo_user?.name || 'Soliman Sady (Google)';
+      const fallbackEmail = payload?.demo_user?.email || 'solimansady987@gmail.com';
+      return continueAsGuest(role, fallbackName, fallbackEmail);
+    }
   };
 
   const logout = () => {
@@ -96,6 +138,7 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         googleLogin,
+        continueAsGuest,
         logout,
         updateUserRole,
       }}

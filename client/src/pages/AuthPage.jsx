@@ -10,14 +10,23 @@ import {
   AlertCircle,
   Hand,
   Mic,
+<<<<<<< HEAD
+  Sparkles,
+  Server
+=======
   Info,
   ArrowLeft,
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import GoogleAuthButton from '../components/GoogleAuthButton';
+<<<<<<< HEAD
+import ServerConfigModal from '../components/ServerConfigModal';
+=======
 import { BrandLogo } from '../components/BrandLogo';
 import { AuthPanelIllustration } from '../components/AuthBackdropArt';
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
 
 export const AuthPage = ({ initialMode = 'login' }) => {
   const [mode, setMode] = useState(initialMode);
@@ -29,9 +38,14 @@ export const AuthPage = ({ initialMode = 'login' }) => {
   const [error, setError] = useState(null);
   const [forgotNotice, setForgotNotice] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [serverModalOpen, setServerModalOpen] = useState(false);
 
+<<<<<<< HEAD
+  const { login, register, googleLogin, continueAsGuest } = useAuth();
+=======
   const { login, register, googleLogin } = useAuth();
   const { t } = useLanguage();
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -82,6 +96,11 @@ export const AuthPage = ({ initialMode = 'login' }) => {
     }
   };
 
+  const handleGuestAccess = () => {
+    continueAsGuest(role, fullName || 'Soliman Sady (Demo)', email || 'sady@signbridge.ai');
+    navigate(redirectPath);
+  };
+
   const handleToggleMode = (newMode) => {
     setError(null);
     setForgotNotice(false);
@@ -89,6 +108,80 @@ export const AuthPage = ({ initialMode = 'login' }) => {
   };
 
   return (
+<<<<<<< HEAD
+    <>
+      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+        <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-white/20 text-left space-y-5">
+          
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+                {mode === 'login' ? 'Sign In to SignBridge' : 'Create Free Account'}
+              </h1>
+              <p className="text-xs text-slate-500 mt-1">
+                {mode === 'login'
+                  ? 'Access your two-way sign & speech communication'
+                  : 'Start real-time accessible sign language translation'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setServerModalOpen(true)}
+              className="p-2.5 rounded-2xl bg-slate-100 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 transition-colors"
+              title="Set Backend Server IP"
+            >
+              <Server className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Quick Demo Mode Banner */}
+          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-xl bg-emerald-600 text-white shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-emerald-950 leading-tight">Instant Demo Mode</p>
+                <p className="text-[11px] text-emerald-700">Test camera & 60 BdSL signs offline</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleGuestAccess}
+              className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shrink-0 shadow-xs active:scale-95 transition-all"
+            >
+              Demo Start
+            </button>
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex flex-col gap-2">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" />
+                <span>{error}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleGuestAccess}
+                className="self-start text-[11px] font-bold text-emerald-700 hover:underline"
+              >
+                👉 Continue in Offline Demo Mode instead
+              </button>
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            
+            {mode === 'register' && (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Full Name
+=======
     <main id="main-content" className="relative min-h-[calc(100vh-78px)] sb-light-page-bg flex items-center justify-center p-4 sm:p-6 lg:p-10">
       <div className="relative z-10 w-full max-w-[960px] bg-white rounded-[24px] border border-[#E1E7FB] shadow-xl overflow-hidden flex flex-col md:flex-row animate-modal-entry">
         {/* Left 40%: Brand Panel */}
@@ -157,6 +250,7 @@ export const AuthPage = ({ initialMode = 'login' }) => {
                 <div>
                   <label htmlFor="page-fullname" className="block text-xs font-bold text-[#334155] uppercase tracking-wider mb-1.5">
                     {t.auth.fullName}
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
                   </label>
                   <div className="relative flex items-center">
                     <User className="w-4 h-4 text-slate-400 absolute left-4 pointer-events-none" />
@@ -166,13 +260,39 @@ export const AuthPage = ({ initialMode = 'login' }) => {
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
+<<<<<<< HEAD
+                      placeholder="Soliman Hossen Sady"
+                      className="w-full pl-11 pr-4 py-3 text-sm rounded-2xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-slate-900 outline-none"
+=======
                       placeholder={t.auth.fullNamePlaceholder}
                       className="w-full pl-11 pr-4 py-3 text-sm rounded-2xl border border-[#CBD5E1] focus:border-[#2F55E6] text-[#0F172A] bg-[#F5F7FF] placeholder:text-slate-400 transition-all outline-none"
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
                     />
                   </div>
                 </div>
 
                 <div>
+<<<<<<< HEAD
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Primary Role
+                  </label>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setRole('deaf_user')}
+                      className={`p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all ${
+                        role === 'deaf_user'
+                          ? 'border-indigo-600 bg-indigo-50 text-indigo-900 ring-2 ring-indigo-500/20 shadow-xs'
+                          : 'border-slate-200 text-slate-600 bg-white'
+                      }`}
+                    >
+                      <div className="p-1.5 rounded-xl bg-indigo-100 text-indigo-600 shrink-0">
+                        <Hand className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block text-xs font-bold text-slate-900">Deaf Signer</span>
+                        <span className="block text-[10px] text-slate-500">Camera gestures</span>
+=======
                   <span className="block text-xs font-bold text-[#334155] uppercase tracking-wider mb-1.5">
                     {t.auth.primaryRole}
                   </span>
@@ -193,12 +313,27 @@ export const AuthPage = ({ initialMode = 'login' }) => {
                       <div className="min-w-0">
                         <span className="block text-xs font-bold text-[#0F172A]">{t.auth.deafSigner}</span>
                         <span className="block text-[11px] text-[#475569] truncate">{t.auth.deafSignerDesc}</span>
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setRole('hearing_user')}
+<<<<<<< HEAD
+                      className={`p-2.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all ${
+                        role === 'hearing_user'
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/20 shadow-xs'
+                          : 'border-slate-200 text-slate-600 bg-white'
+                      }`}
+                    >
+                      <div className="p-1.5 rounded-xl bg-emerald-100 text-emerald-600 shrink-0">
+                        <Mic className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block text-xs font-bold text-slate-900">Hearing Speaker</span>
+                        <span className="block text-[10px] text-slate-500">Voice microphone</span>
+=======
                       aria-pressed={role === 'hearing_user'}
                       className={`p-3 rounded-2xl border text-left transition-all flex items-center gap-3 ${
                         role === 'hearing_user'
@@ -212,6 +347,7 @@ export const AuthPage = ({ initialMode = 'login' }) => {
                       <div className="min-w-0">
                         <span className="block text-xs font-bold text-[#0F172A]">{t.auth.hearingSpeaker}</span>
                         <span className="block text-[11px] text-[#475569] truncate">{t.auth.hearingSpeakerDesc}</span>
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
                       </div>
                     </button>
                   </div>
@@ -219,9 +355,16 @@ export const AuthPage = ({ initialMode = 'login' }) => {
               </div>
             )}
 
+<<<<<<< HEAD
+            {/* Email */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Email Address
+=======
             <div>
               <label htmlFor="page-email" className="block text-xs font-bold text-[#334155] uppercase tracking-wider mb-1.5">
                 {t.auth.email}
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
               </label>
               <div className="relative flex items-center">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-4 pointer-events-none" />
@@ -231,6 +374,20 @@ export const AuthPage = ({ initialMode = 'login' }) => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+<<<<<<< HEAD
+                  placeholder="solimansady987@gmail.com"
+                  autoComplete="email"
+                  className="w-full pl-11 pr-4 py-3 text-sm rounded-2xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-slate-900 outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                Password
+              </label>
+=======
                   placeholder={t.auth.emailPlaceholder}
                   autoComplete="email"
                   className="w-full pl-11 pr-4 py-3 text-sm rounded-2xl border border-[#CBD5E1] focus:border-[#2F55E6] text-[#0F172A] bg-[#F5F7FF] placeholder:text-slate-400 transition-all outline-none"
@@ -259,6 +416,7 @@ export const AuthPage = ({ initialMode = 'login' }) => {
                   </button>
                 )}
               </div>
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
               <div className="relative flex items-center">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-4 pointer-events-none" />
                 <input
@@ -270,17 +428,30 @@ export const AuthPage = ({ initialMode = 'login' }) => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+<<<<<<< HEAD
+                  className="w-full pl-11 pr-11 py-3 text-sm rounded-2xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-slate-900 outline-none"
+=======
                   className="w-full pl-11 pr-11 py-3 text-sm rounded-2xl border border-[#CBD5E1] focus:border-[#2F55E6] text-[#0F172A] bg-[#F5F7FF] placeholder:text-slate-400 transition-all outline-none"
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+<<<<<<< HEAD
+                  className="p-1.5 text-slate-400 hover:text-slate-600 absolute right-3.5"
+=======
                   className="p-1.5 text-slate-400 hover:text-slate-700 absolute right-3 transition-colors"
                   aria-label={showPassword ? t.auth.hidePass : t.auth.showPass}
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+<<<<<<< HEAD
+            </div>
+
+            {/* Submit Button */}
+=======
               {mode === 'register' && password && (
                 <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1 ml-1">
                   <p className={`text-[11px] font-semibold ${hasMinLength ? 'text-emerald-700' : 'text-slate-400'}`}>
@@ -299,11 +470,16 @@ export const AuthPage = ({ initialMode = 'login' }) => {
               )}
             </div>
 
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
             <div className="pt-1">
               <button
                 type="submit"
                 disabled={isLoading}
+<<<<<<< HEAD
+                className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-extrabold text-sm shadow-md shadow-brand-500/25 transition-all flex items-center justify-center gap-2.5 disabled:opacity-50"
+=======
                 className="w-full py-3.5 px-4 rounded-2xl sb-accent-btn font-extrabold text-sm sm:text-base transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 active:scale-[0.99]"
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
               >
                 {isLoading ? (
                   <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
@@ -317,6 +493,30 @@ export const AuthPage = ({ initialMode = 'login' }) => {
             </div>
           </form>
 
+<<<<<<< HEAD
+          {/* Toggle */}
+          <div className="text-center pt-0.5">
+            <p className="text-xs text-slate-600">
+              {mode === 'login' ? "Don't have an account? " : "Already have an account? "}
+              <button
+                type="button"
+                onClick={() => handleToggleMode(mode === 'login' ? 'register' : 'login')}
+                className="font-bold text-brand-600 hover:text-brand-700 hover:underline"
+              >
+                {mode === 'login' ? 'Create Account' : 'Sign In'}
+              </button>
+            </p>
+          </div>
+
+          {/* Divider */}
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-200" />
+            </div>
+            <div className="relative flex justify-center text-center">
+              <span className="bg-white px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                or continue with
+=======
           <div className="text-center">
             {mode === 'login' ? (
               <p className="text-xs sm:text-sm text-[#475569]">
@@ -350,10 +550,43 @@ export const AuthPage = ({ initialMode = 'login' }) => {
             <div className="relative flex justify-center">
               <span className="bg-white px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider">
                 {t.auth.orContinue}
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
               </span>
             </div>
           </div>
 
+<<<<<<< HEAD
+          {/* Google Auth Button */}
+          <div>
+            <GoogleAuthButton
+              mode={mode}
+              role={role}
+              disabled={isLoading}
+              onSuccess={async (authData) => {
+                setError(null);
+                setIsLoading(true);
+                try {
+                  await googleLogin(authData);
+                  navigate(redirectPath);
+                } catch (err) {
+                  setError('Google Sign-In failed.');
+                } finally {
+                  setIsLoading(false);
+                }
+              }}
+              onError={(errMsg) => setError(errMsg)}
+            />
+          </div>
+
+        </div>
+      </div>
+
+      <ServerConfigModal
+        isOpen={serverModalOpen}
+        onClose={() => setServerModalOpen(false)}
+      />
+    </>
+=======
           <GoogleAuthButton
             mode={mode}
             role={role}
@@ -376,6 +609,7 @@ export const AuthPage = ({ initialMode = 'login' }) => {
         </div>
       </div>
     </main>
+>>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
   );
 };
 
