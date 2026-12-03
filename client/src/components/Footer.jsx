@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from './BrandLogo';
 
 export const Footer = () => {
   return (
@@ -13,31 +14,10 @@ export const Footer = () => {
           <div className="max-w-[420px] space-y-4">
             <Link 
               to="/" 
-              className="inline-flex items-center gap-3 hover:opacity-95 focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-xl"
+              className="inline-flex items-center hover:opacity-95 focus-visible:ring-2 focus-visible:ring-teal-400 rounded-xl"
               aria-label="SignBridge AI Homepage"
             >
-              <div 
-                className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] text-white sb-logo-glow"
-                style={{ background: 'linear-gradient(135deg, #2F55E6, #6B3FE0)' }}
-              >
-                <svg 
-                  viewBox="0 0 24 24" 
-                  fill="none" 
-                  stroke="#fff" 
-                  strokeWidth="2" 
-                  strokeLinecap="round" 
-                  strokeLinejoin="round" 
-                  aria-hidden="true" 
-                  className="w-4 h-4"
-                >
-                  <path d="M3 18V12a9 9 0 0 1 18 0v6" />
-                  <path d="M3 18h4M17 18h4" />
-                </svg>
-              </div>
-              <div className="flex items-baseline font-display text-[19px] font-extrabold tracking-tight">
-                <span className="text-white">SignBridge</span>
-                <span className="ml-1 text-[#8FB0FF]">AI</span>
-              </div>
+              <BrandLogo variant="horizontal" theme="dark" size="sm" />
             </Link>
 
             <p className="text-[15px] text-[#94A3B8] leading-relaxed">
