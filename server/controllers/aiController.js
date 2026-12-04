@@ -1,4 +1,5 @@
 import { reconstructSentenceFromGlosses } from '../services/geminiService.js';
+import { synthesizeNeuralSpeech } from '../services/ttsService.js';
 
 const PYTHON_AI_URL = process.env.PYTHON_AI_URL || 'http://localhost:8000/predict';
 
@@ -127,5 +128,35 @@ export const classifyLandmarksStub = async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+};
+
+export const synthesizeSpeech = async (req, res, next) => {
+  try {
+    const { text, lang = 'auto' } = req.body;
+
+    if (!text || !String(text).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'text is required for speech synthesis.'
+      });
+    }
+
+    const { buffer, voice, lang: resolvedLang } = await synthesizeNeuralSpeech(text, lang);
+
+    res.set({
+      'Content-Type': 'audio/mpeg',
+      'Content-Length': buffer.length,
+      'X-TTS-Voice': voice,
+      'X-TTS-Lang': resolvedLang,
+      'Cache-Control': 'public, max-age=3600'
+    });
+    return res.send(buffer);
+  } catch (error) {
+    console.warn('[TTS Fallback Notice] Neural TTS unavailable:', error.message);
+    return res.status(503).json({
+      success: false,
+      message: 'Neural TTS temporarily unavailable; client fallback recommended.'
+    });
   }
 };
