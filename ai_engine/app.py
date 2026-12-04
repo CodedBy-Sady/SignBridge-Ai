@@ -104,8 +104,8 @@ class PredictRequest(BaseModel):
     landmarks: Union[List[Dict[str, float]], List[List[Dict[str, float]]], List[float], List[Any]]
     lang: Optional[str] = "asl"  # "asl" or "bdsl"
 
-def normalize_landmarks(raw_landmarks: Any) -> np.ndarray:
-    """Parses 21 (x, y, z) MediaPipe hand landmarks and normalizes relative to wrist."""
+def normalize_landmarks(raw_landmarks: Any):
+    """Parses 21 (x, y, z) MediaPipe hand landmarks, centers at wrist, aligns handedness, and unit-scales."""
     if not raw_landmarks:
         raise ValueError("Landmarks payload is empty.")
 
@@ -114,24 +114,120 @@ def normalize_landmarks(raw_landmarks: Any) -> np.ndarray:
     else:
         hand = raw_landmarks
 
-    points = []
     if isinstance(hand, list) and len(hand) >= 21 and isinstance(hand[0], dict):
-        for pt in hand[:21]:
-            points.append([
+        points = [
+            [
                 float(pt.get("x", 0.0)),
                 float(pt.get("y", 0.0)),
                 float(pt.get("z", 0.0))
-            ])
+            ]
+            for pt in hand[:21]
+        ]
+        pts_arr = np.array(points, dtype=np.float32)
     elif isinstance(hand, list) and len(hand) == 63 and isinstance(hand[0], (int, float)):
-        return np.array(hand, dtype=np.float32).reshape(1, -1)
+        pts_arr = np.array(hand, dtype=np.float32).reshape(21, 3)
     else:
         raise ValueError(f"Expected at least 21 3D landmark points, got {len(hand)} items.")
 
-    pts_arr = np.array(points, dtype=np.float32)
-    # Wrist normalization (point 0 is origin)
-    wrist = pts_arr[0]
-    normalized = pts_arr - wrist
-    return normalized.flatten().reshape(1, -1)
+    # Preserve raw centered points for y-axis checks (like thumbs-up) before scaling
+    raw_centered = pts_arr - pts_arr[0]
+    centered = raw_centered.copy()
+
+    # Canonicalize handedness horizontally (index MCP 5 vs pinky MCP 17)
+    if centered[17][0] < centered[5][0]:
+        centered[:, 0] = -centered[:, 0]
+
+    max_dist = float(np.max(np.linalg.norm(centered, axis=1)))
+    if max_dist > 1e-6:
+        centered = centered / max_dist
+
+    return centered.flatten().reshape(1, -1), raw_centered
+
+
+def classify_geometric(raw_centered: np.ndarray, is_bdsl: bool) -> Optional[Dict[str, Any]]:
+    """
+    Scale-invariant & orientation-robust geometric classifier for real webcam hands.
+    Matches the exact same conversational gesture map as client/server JS classifiers.
+    """
+    pts = raw_centered
+    palm_size = float(np.linalg.norm(pts[9][:2] - pts[0][:2]))
+    if palm_size < 1e-5:
+        palm_size = float(np.max(np.linalg.norm(pts[:, :2], axis=1))) or 1.0
+
+    def dist2d(i: int, j: int) -> float:
+        return float(np.linalg.norm(pts[i][:2] - pts[j][:2]))
+
+    def is_ext(tip: int, pip: int, mcp: int) -> bool:
+        return dist2d(tip, 0) > dist2d(pip, 0) * 1.12 and dist2d(tip, mcp) > dist2d(pip, mcp) * 1.05
+
+    index_ext = is_ext(8, 6, 5)
+    middle_ext = is_ext(12, 10, 9)
+    ring_ext = is_ext(16, 14, 13)
+    pinky_ext = is_ext(20, 18, 17)
+
+    # Thumb extended if tip is clearly further from index MCP & pinky MCP than thumb IP
+    thumb_ext = (
+        dist2d(4, 5) > dist2d(3, 5) * 1.15
+        and dist2d(4, 17) > dist2d(2, 17) * 1.08
+    )
+
+    thumb_index_ratio = dist2d(4, 8) / palm_size
+    index_middle_ratio = dist2d(8, 12) / palm_size
+    thumb_upward = pts[4][1] < pts[0][1] - palm_size * 0.25
+
+    # 1. All 5 fingers open
+    if thumb_ext and index_ext and middle_ext and ring_ext and pinky_ext:
+        return {"gesture": "বাবা" if is_bdsl else "HELLO", "confidence": 0.95}
+
+    # 2. 4 fingers straight up, thumb tucked
+    if not thumb_ext and index_ext and middle_ext and ring_ext and pinky_ext:
+        return {"gesture": "মা" if is_bdsl else "THANK YOU", "confidence": 0.94}
+
+    # 3. OK / Pinch (Thumb + Index circle, middle/ring/pinky extended)
+    if thumb_index_ratio < 0.36 and middle_ext and ring_ext and pinky_ext:
+        return {"gesture": "আম" if is_bdsl else "OK", "confidence": 0.94}
+
+    # 4. Thumb + Index + Pinky (I Love You handshape)
+    if thumb_ext and index_ext and not middle_ext and not ring_ext and pinky_ext:
+        return {"gesture": "চিকিৎসা" if is_bdsl else "I LOVE YOU", "confidence": 0.96}
+
+    # 5. Shaka / Hang Loose (Thumb + Pinky extended)
+    if thumb_ext and not index_ext and not middle_ext and not ring_ext and pinky_ext:
+        return {"gesture": "চা" if is_bdsl else "DOCTOR", "confidence": 0.94}
+
+    # 6. 3-Finger W-shape (Index + Middle + Ring extended)
+    if not thumb_ext and index_ext and middle_ext and ring_ext and not pinky_ext:
+        return {"gesture": "ব্যান্ডেজ" if is_bdsl else "WATER", "confidence": 0.93}
+
+    # 7. L-shape (Thumb + Index extended wide)
+    if thumb_ext and index_ext and not middle_ext and not ring_ext and not pinky_ext and thumb_index_ratio > 0.65:
+        return {"gesture": "ক্যাপসুল" if is_bdsl else "PLEASE", "confidence": 0.92}
+
+    # 8. Peace / V-sign (Index + Middle extended apart)
+    if not thumb_ext and index_ext and middle_ext and not ring_ext and not pinky_ext and index_middle_ratio > 0.28:
+        return {"gesture": "বোন" if is_bdsl else "PEACE", "confidence": 0.93}
+
+    # 9. No / Index + Middle pinched with Thumb
+    if index_ext and middle_ext and not ring_ext and not pinky_ext and thumb_index_ratio < 0.42:
+        return {"gesture": "বাত" if is_bdsl else "NO", "confidence": 0.90}
+
+    # 10. Thumbs Up (Thumb only extended upward)
+    if thumb_ext and not index_ext and not middle_ext and not ring_ext and not pinky_ext and thumb_upward:
+        return {"gesture": "ডাক্তার" if is_bdsl else "HELP", "confidence": 0.94}
+
+    # 11. Pinky Only Extended
+    if not thumb_ext and not index_ext and not middle_ext and not ring_ext and pinky_ext:
+        return {"gesture": "বিস্কুট" if is_bdsl else "RESTROOM", "confidence": 0.91}
+
+    # 12. Index Only Extended
+    if not thumb_ext and index_ext and not middle_ext and not ring_ext and not pinky_ext:
+        return {"gesture": "ভাই" if is_bdsl else "WHERE", "confidence": 0.92}
+
+    # 13. Closed Fist (All 5 fingers curled)
+    if not thumb_ext and not index_ext and not middle_ext and not ring_ext and not pinky_ext:
+        return {"gesture": "দুর্বল" if is_bdsl else "YES", "confidence": 0.91}
+
+    return None
 
 @app.get("/")
 @app.get("/health")
@@ -195,21 +291,34 @@ def predict_gesture(payload: PredictRequest, lang: Optional[str] = Query(None)):
         engine_tag = "signbridge-asl-36-rf"
 
     try:
-        features = normalize_landmarks(payload.landmarks)
+        features, raw_centered = normalize_landmarks(payload.landmarks)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
 
     probs = active_model.predict_proba(features)[0]
     top_idx = int(np.argmax(probs))
-    predicted_gesture = str(active_classes[top_idx])
-    confidence = float(probs[top_idx])
+    rf_gesture = str(active_classes[top_idx])
+    rf_confidence = float(probs[top_idx])
 
-    # Top 3 alternatives
+    # Top 3 alternatives from trained RF model
     top_3_indices = np.argsort(probs)[-3:][::-1]
     alternatives = [
         {"gesture": str(active_classes[idx]), "confidence": round(float(probs[idx]), 4)}
         for idx in top_3_indices
     ]
+
+    # Hybrid geometric verification for real-world webcam hands:
+    # Prioritize scale-invariant geometry for the 13 core conversational poses so
+    # webcam predictions never get overridden by synthetic coordinate overfitting.
+    geo = classify_geometric(raw_centered, is_bdsl)
+    if geo is not None:
+        predicted_gesture = geo["gesture"]
+        confidence = max(rf_confidence, geo["confidence"]) if rf_gesture == geo["gesture"] else geo["confidence"]
+        if rf_gesture != geo["gesture"]:
+            engine_tag = f"{engine_tag}-hybrid"
+    else:
+        predicted_gesture = rf_gesture
+        confidence = rf_confidence
 
     return {
         "gesture": predicted_gesture,

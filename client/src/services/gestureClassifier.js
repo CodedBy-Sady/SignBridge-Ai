@@ -1,19 +1,17 @@
 /**
  * Real-Time Sign Gesture Classifier for MediaPipe 3D Hand Landmarks
- * Analyzes spatial joint geometry, fingertip distances, and temporal movement
- * to classify American Sign Language (ASL) gestures and sign glosses.
- * 
- * Includes an interface for attaching custom pre-trained neural networks (TF.js / ONNX / PyTorch worker).
+ * Supports both Bangla Sign Language (BdSL) and American Sign Language (ASL)
+ * using scale-invariant & handedness-robust spatial joint geometry.
  */
 
-// Custom model hook (can be registered dynamically)
 let customClassifierPlugin = null;
 
 export const registerCustomClassifier = (pluginFn) => {
   customClassifierPlugin = pluginFn;
 };
 
-// Euclidean distance between two 3D points
+const dist2D = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
+
 const dist3D = (p1, p2) => {
   const dx = p1.x - p2.x;
   const dy = p1.y - p2.y;
@@ -21,46 +19,51 @@ const dist3D = (p1, p2) => {
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 };
 
-// Computes whether a finger is extended based on tip vs PIP/MCP distance from wrist
+// Scale-invariant finger extension check using both wrist and MCP joint baselines
 const isFingerExtended = (landmarks, tipIdx, pipIdx, mcpIdx) => {
   const wrist = landmarks[0];
   const tip = landmarks[tipIdx];
   const pip = landmarks[pipIdx];
   const mcp = landmarks[mcpIdx];
 
-  const distTipWrist = dist3D(tip, wrist);
-  const distPipWrist = dist3D(pip, wrist);
+  const tipToWrist = dist2D(tip, wrist);
+  const pipToWrist = dist2D(pip, wrist);
+  const tipToMcp = dist2D(tip, mcp);
+  const pipToMcp = dist2D(pip, mcp);
 
-  // For index, middle, ring, pinky: tip is further from wrist than PIP
-  return distTipWrist > distPipWrist * 1.15;
+  return tipToWrist > pipToWrist * 1.12 && tipToMcp > pipToMcp * 1.05;
 };
 
 const isThumbExtended = (landmarks) => {
-  const wrist = landmarks[0];
   const thumbTip = landmarks[4];
   const thumbIp = landmarks[3];
+  const thumbMcp = landmarks[2];
   const indexMcp = landmarks[5];
+  const pinkyMcp = landmarks[17];
 
-  const distThumbIndex = dist3D(thumbTip, indexMcp);
-  const distIpIndex = dist3D(thumbIp, indexMcp);
-
-  return distThumbIndex > distIpIndex * 1.1;
+  return (
+    dist2D(thumbTip, indexMcp) > dist2D(thumbIp, indexMcp) * 1.15 &&
+    dist2D(thumbTip, pinkyMcp) > dist2D(thumbMcp, pinkyMcp) * 1.08
+  );
 };
 
 /**
- * Classifies 21 3D landmarks for a single hand or two hands
- * @param {Array<Array<{x: number, y: number, z: number}>>} multiHandLandmarks 
+ * Classifies 21 3D hand landmarks for either 'asl' or 'bdsl'.
+ * @param {Array<Array<{x: number, y: number, z: number}>>} multiHandLandmarks
+ * @param {'asl' | 'bdsl'} lang
  * @returns {{ gesture: string, confidence: number, description: string } | null}
  */
-export const classifyLandmarks = (multiHandLandmarks) => {
+export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
   if (!multiHandLandmarks || multiHandLandmarks.length === 0) {
     return null;
   }
 
-  // If a custom pre-trained neural network is registered, execute it first
+  const targetLang = (lang || 'asl').toLowerCase();
+  const isBdSL = targetLang === 'bdsl' || targetLang === 'bn' || targetLang === 'bangla';
+
   if (customClassifierPlugin) {
     try {
-      const customResult = customClassifierPlugin(multiHandLandmarks);
+      const customResult = customClassifierPlugin(multiHandLandmarks, targetLang);
       if (customResult) return customResult;
     } catch (e) {
       console.warn('[Classifier Plugin Error]', e);
@@ -70,7 +73,10 @@ export const classifyLandmarks = (multiHandLandmarks) => {
   const primaryHand = multiHandLandmarks[0];
   const secondaryHand = multiHandLandmarks.length > 1 ? multiHandLandmarks[1] : null;
 
-  // Extract primary hand finger extensions
+  const wrist = primaryHand[0];
+  const middleMcp = primaryHand[9];
+  const palmSize = Math.max(dist2D(wrist, middleMcp), 0.05);
+
   const thumbExt = isThumbExtended(primaryHand);
   const indexExt = isFingerExtended(primaryHand, 8, 6, 5);
   const middleExt = isFingerExtended(primaryHand, 12, 10, 9);
@@ -80,15 +86,12 @@ export const classifyLandmarks = (multiHandLandmarks) => {
   const thumbTip = primaryHand[4];
   const indexTip = primaryHand[8];
   const middleTip = primaryHand[12];
-  const ringTip = primaryHand[16];
-  const pinkyTip = primaryHand[20];
-  const wrist = primaryHand[0];
 
-  // Distances between fingertips
-  const distThumbIndex = dist3D(thumbTip, indexTip);
-  const distIndexMiddle = dist3D(indexTip, middleTip);
+  const thumbIndexRatio = dist2D(thumbTip, indexTip) / palmSize;
+  const indexMiddleRatio = dist2D(indexTip, middleTip) / palmSize;
+  const thumbUpward = thumbTip.y < wrist.y - palmSize * 0.25;
 
-  // Check 1: TWO-HAND GESTURES
+  // Two-hand gestures
   if (secondaryHand) {
     const secThumbExt = isThumbExtended(secondaryHand);
     const secIndexExt = isFingerExtended(secondaryHand, 8, 6, 5);
@@ -96,111 +99,155 @@ export const classifyLandmarks = (multiHandLandmarks) => {
     const secRingExt = isFingerExtended(secondaryHand, 16, 14, 13);
     const secPinkyExt = isFingerExtended(secondaryHand, 20, 18, 17);
 
-    // Two-hand "HELP": One hand flat open palm, dominant hand thumbs-up on top
     const isOneFlat = secIndexExt && secMiddleExt && secRingExt && secPinkyExt;
     const isOtherThumbUp = thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt;
     if (isOneFlat && isOtherThumbUp) {
       return {
-        gesture: 'HELP',
+        gesture: isBdSL ? 'চিকিৎসা' : 'HELP',
         confidence: 0.96,
-        description: 'Thumbs-up on flat palm (ASL Help)',
+        description: isBdSL ? 'হাতের তালু ও থাম্বস-আপ (চিকিৎসা/সাহায্য)' : 'Thumbs-up on flat palm (ASL Help)',
       };
     }
 
-    // Both hands open waving/facing: "WELCOME" / "MEET"
-    if (indexExt && middleExt && ringExt && pinkyExt && secIndexExt && secMiddleExt) {
+    if (
+      indexExt && middleExt && ringExt && pinkyExt &&
+      secIndexExt && secMiddleExt && secRingExt && secPinkyExt &&
+      !isBdSL
+    ) {
       return {
         gesture: 'MEET NICE',
-        confidence: 0.91,
+        confidence: 0.92,
         description: 'Both hands open gesturing meeting',
       };
     }
+
+    if (
+      !thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt &&
+      !secThumbExt && !secIndexExt && !secMiddleExt && !secRingExt && !secPinkyExt &&
+      isBdSL
+    ) {
+      return {
+        gesture: 'জুতা',
+        confidence: 0.92,
+        description: 'দুই হাতের মুষ্টি (জুতা)',
+      };
+    }
   }
 
-  // Check 2: "I LOVE YOU" (ASL standard: Thumb, Index, and Pinky extended; Middle and Ring curled)
+  // 1. All 5 fingers open
+  if (thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
+    return {
+      gesture: isBdSL ? 'বাবা' : 'HELLO',
+      confidence: 0.95,
+      description: isBdSL ? 'খোলা হাতের তালু (বাবা)' : 'Open hand wave (ASL Hello)',
+    };
+  }
+
+  // 2. 4 fingers straight up, thumb tucked
+  if (!thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
+    return {
+      gesture: isBdSL ? 'মা' : 'THANK YOU',
+      confidence: 0.94,
+      description: isBdSL ? 'বৃদ্ধাঙ্গুলি ভাঁজ করে খোলা হাত (মা)' : 'Flat hand, thumb tucked (ASL Thank You)',
+    };
+  }
+
+  // 3. OK / Pinch (Thumb + Index circle, middle/ring/pinky extended)
+  if (thumbIndexRatio < 0.36 && middleExt && ringExt && pinkyExt) {
+    return {
+      gesture: isBdSL ? 'আম' : 'OK',
+      confidence: 0.94,
+      description: isBdSL ? 'আঙুলের ওকে পিঞ্চ (আম)' : 'Thumb and index circle (ASL OK)',
+    };
+  }
+
+  // 4. Thumb + Index + Pinky (ILY handshape)
   if (thumbExt && indexExt && !middleExt && !ringExt && pinkyExt) {
     return {
-      gesture: 'I LOVE YOU',
-      confidence: 0.97,
-      description: 'Thumb, index, and pinky extended (ASL I Love You)',
+      gesture: isBdSL ? 'চিকিৎসা' : 'I LOVE YOU',
+      confidence: 0.96,
+      description: isBdSL ? 'চিকিৎসা / সহায়তা সাইন' : 'Thumb, index, and pinky extended (ASL I Love You)',
     };
   }
 
-  // Check 3: "HELLO" / Open Palm Wave (All 5 fingers extended and spread)
-  if (thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
-    // If hand is elevated above center of frame (y < 0.6)
-    if (wrist.y < 0.7) {
-      return {
-        gesture: 'HELLO',
-        confidence: 0.95,
-        description: 'Open hand wave near temple/face (ASL Hello)',
-      };
-    }
-  }
-
-  // Check 4: "OK" Sign (Thumb tip touching Index tip, Middle/Ring/Pinky extended)
-  if (distThumbIndex < 0.08 && middleExt && ringExt && pinkyExt) {
+  // 5. Shaka / Hang Loose (Thumb + Pinky extended)
+  if (thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
     return {
-      gesture: 'OK',
+      gesture: isBdSL ? 'চা' : 'DOCTOR',
       confidence: 0.94,
-      description: 'Thumb and index circle with fingers extended (ASL OK / Confirm)',
+      description: isBdSL ? 'বৃদ্ধাঙ্গুলি ও কনিষ্ঠা প্রসারিত (চা)' : 'Thumb and pinky extended (Doctor)',
     };
   }
 
-  // Check 5: "PEACE" / "V" (Index and Middle extended in V, others curled)
-  if (indexExt && middleExt && !ringExt && !pinkyExt && !thumbExt && distIndexMiddle > 0.04) {
+  // 6. 3-Finger W-shape (Index + Middle + Ring extended)
+  if (!thumbExt && indexExt && middleExt && ringExt && !pinkyExt) {
     return {
-      gesture: 'PEACE',
+      gesture: isBdSL ? 'ব্যান্ডেজ' : 'WATER',
       confidence: 0.93,
-      description: 'Index and middle fingers extended (V-shape)',
+      description: isBdSL ? 'তিন আঙুল প্রসারিত (ব্যান্ডেজ)' : 'W-hand three fingers (ASL Water)',
     };
   }
 
-  // Check 6: "HELP" / "THUMBS UP" (Only Thumb extended upwards, all 4 fingers curled)
-  if (thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt) {
-    // Check if thumb tip is above the wrist
-    if (thumbTip.y < wrist.y) {
-      return {
-        gesture: 'HELP',
-        confidence: 0.92,
-        description: 'Thumbs-up gesture (ASL Help / Support)',
-      };
-    }
+  // 7. L-shape (Thumb + Index extended wide)
+  if (thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt && thumbIndexRatio > 0.65) {
+    return {
+      gesture: isBdSL ? 'ক্যাপসুল' : 'PLEASE',
+      confidence: 0.92,
+      description: isBdSL ? 'এল-আকৃতি (ক্যাপসুল)' : 'L-hand open thumb & index (Please)',
+    };
   }
 
-  // Check 7: "POINTING" / "WHERE" (Only Index finger extended, others curled)
+  // 8. Peace / V-sign (Index + Middle extended apart)
+  if (!thumbExt && indexExt && middleExt && !ringExt && !pinkyExt && indexMiddleRatio > 0.28) {
+    return {
+      gesture: isBdSL ? 'বোন' : 'PEACE',
+      confidence: 0.93,
+      description: isBdSL ? 'দুই আঙুল ভি-আকৃতি (বোন)' : 'Index and middle V-shape (Peace)',
+    };
+  }
+
+  // 9. Index + Middle pinched close with Thumb
+  if (indexExt && middleExt && !ringExt && !pinkyExt && thumbIndexRatio < 0.42) {
+    return {
+      gesture: isBdSL ? 'বাত' : 'NO',
+      confidence: 0.90,
+      description: isBdSL ? 'দুই আঙুল বাঁকা/চাপা (বাত)' : 'Index and middle snapping to thumb (ASL No)',
+    };
+  }
+
+  // 10. Thumbs Up (Thumb only extended upward)
+  if (thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt && thumbUpward) {
+    return {
+      gesture: isBdSL ? 'ডাক্তার' : 'HELP',
+      confidence: 0.94,
+      description: isBdSL ? 'থাম্বস-আপ (ডাক্তার)' : 'Thumbs-up gesture (ASL Help)',
+    };
+  }
+
+  // 11. Pinky Only Extended
+  if (!thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
+    return {
+      gesture: isBdSL ? 'বিস্কুট' : 'RESTROOM',
+      confidence: 0.91,
+      description: isBdSL ? 'কনিষ্ঠা আঙুল প্রসারিত (বিস্কুট)' : 'Pinky extended (Restroom)',
+    };
+  }
+
+  // 12. Index Only Extended
   if (!thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt) {
     return {
-      gesture: 'WHERE',
-      confidence: 0.90,
-      description: 'Index finger pointing (ASL Where / Direction inquiry)',
+      gesture: isBdSL ? 'ভাই' : 'WHERE',
+      confidence: 0.92,
+      description: isBdSL ? 'তর্জনী নির্দেশ (ভাই)' : 'Index finger pointing (ASL Where)',
     };
   }
 
-  // Check 8: "YES" / Closed Fist (All 5 fingers curled into fist)
+  // 13. Closed Fist (All 5 fingers curled)
   if (!thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt) {
     return {
-      gesture: 'YES',
-      confidence: 0.88,
-      description: 'Closed fist (ASL Yes / Agreement)',
-    };
-  }
-
-  // Check 9: "NO" (Index and Middle snapping close to thumb, ring and pinky curled)
-  if (indexExt && middleExt && !ringExt && !pinkyExt && distThumbIndex < 0.12) {
-    return {
-      gesture: 'NO',
-      confidence: 0.89,
-      description: 'Index and middle snapping to thumb (ASL No / Refusal)',
-    };
-  }
-
-  // Check 10: "THANK YOU" / Flat Hand near chin/face moving forward
-  if (indexExt && middleExt && ringExt && pinkyExt && !thumbExt) {
-    return {
-      gesture: 'THANK YOU',
+      gesture: isBdSL ? 'দুর্বল' : 'YES',
       confidence: 0.91,
-      description: 'Flat hand moving forward from chin (ASL Thank You)',
+      description: isBdSL ? 'বন্ধ মুষ্টি (দুর্বল)' : 'Closed fist (ASL Yes)',
     };
   }
 
@@ -208,39 +255,45 @@ export const classifyLandmarks = (multiHandLandmarks) => {
 };
 
 /**
- * Temporal Gesture Stabilizer
- * Ensures a gesture is consistently detected across consecutive frames before confirming it,
- * preventing noisy flickers or accidental triggers.
+ * Time-based Temporal Gesture Stabilizer
+ * Requires a gesture to remain consistently active for `holdMs` (default 650ms)
+ * regardless of frame rate or API polling interval, with a `cooldownMs` debounce.
  */
 export class GestureStabilizer {
-  constructor(threshold = 5, cooldownMs = 1200) {
-    this.threshold = threshold; // Consecutive frames required
-    this.cooldownMs = cooldownMs; // Cooldown before same gesture can re-trigger
+  constructor(holdMs = 650, cooldownMs = 1500) {
+    this.holdMs = holdMs;
+    this.cooldownMs = cooldownMs;
     this.currentGesture = null;
-    this.frameCount = 0;
+    this.gestureStartTime = 0;
     this.lastTriggerTime = 0;
+    this.lastTriggeredGesture = null;
   }
 
   feed(gesture) {
     const now = performance.now();
 
     if (!gesture) {
-      this.frameCount = Math.max(0, this.frameCount - 1);
+      this.currentGesture = null;
+      this.gestureStartTime = 0;
       return null;
     }
 
-    if (gesture === this.currentGesture) {
-      this.frameCount += 1;
-      if (this.frameCount >= this.threshold) {
-        if (now - this.lastTriggerTime > this.cooldownMs) {
-          this.lastTriggerTime = now;
-          this.frameCount = 0;
-          return gesture;
-        }
-      }
-    } else {
+    if (gesture !== this.currentGesture) {
       this.currentGesture = gesture;
-      this.frameCount = 1;
+      this.gestureStartTime = now;
+      return null;
+    }
+
+    const heldDuration = now - this.gestureStartTime;
+    if (heldDuration >= this.holdMs) {
+      const sameAsLast = gesture === this.lastTriggeredGesture;
+      const cooldownElapsed = now - this.lastTriggerTime;
+      if (!sameAsLast || cooldownElapsed > this.cooldownMs) {
+        this.lastTriggerTime = now;
+        this.lastTriggeredGesture = gesture;
+        this.gestureStartTime = now;
+        return gesture;
+      }
     }
 
     return null;
@@ -248,7 +301,10 @@ export class GestureStabilizer {
 
   reset() {
     this.currentGesture = null;
-    this.frameCount = 0;
+    this.gestureStartTime = 0;
+    this.lastTriggerTime = 0;
+    this.lastTriggeredGesture = null;
   }
 }
 
+export { dist3D };

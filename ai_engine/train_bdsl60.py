@@ -576,10 +576,21 @@ def rotate_3d(points, roll, pitch, yaw):
     ])
     return points @ (Rz @ Ry @ Rx).T
 
+def normalize_landmarks_3d(pts):
+    """Center at wrist, align handedness horizontally, and scale to unit radius."""
+    arr = np.array(pts, dtype=np.float32).copy()
+    arr = arr - arr[0]
+    if arr[17][0] < arr[5][0]:
+        arr[:, 0] = -arr[:, 0]
+    max_dist = float(np.max(np.linalg.norm(arr, axis=1)))
+    if max_dist > 1e-6:
+        arr = arr / max_dist
+    return arr
+
 def generate_augmented_bdsl_dataset(samples_per_class=500):
     """
     Generates 60 classes x samples_per_class (Total: 30,000 samples)
-    with 3D rotation, scaling, sensor noise, and wrist normalization.
+    with 3D rotation, scaling, sensor noise, and unit-scale wrist normalization.
     """
     X = []
     y = []
@@ -604,9 +615,7 @@ def generate_augmented_bdsl_dataset(samples_per_class=500):
             noise = np.random.normal(0, 0.005, scaled.shape)
             sample = scaled + noise
 
-            # Wrist normalization (wrist is origin 0,0,0)
-            wrist = sample[0]
-            normalized = sample - wrist
+            normalized = normalize_landmarks_3d(sample)
 
             X.append(normalized.flatten())
             y.append(label)

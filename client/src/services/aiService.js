@@ -173,9 +173,19 @@ class AIService {
     } catch (error) {
       console.error('[AIService] Sentence reconstruction request failed:', error);
       const isBdSL = lang === 'bdsl' || /[\u0980-\u09FF]/.test(tokens.join(' '));
+      const cleanTokens = tokens.map((t) => String(t).trim()).filter(Boolean);
+      let sentence;
+      if (isBdSL) {
+        const medical = cleanTokens.some((t) => ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল'].includes(t));
+        sentence = medical
+          ? `আমার জরুরি ${cleanTokens.join(' ও ')} প্রয়োজন, দয়া করে সাহায্য করুন।`
+          : `দয়া করে ${cleanTokens.join(' ও ')} সম্পর্কে একটু সাহায্য করুন।`;
+      } else {
+        sentence = `Could you please help me regarding: ${cleanTokens.join(' ').toLowerCase()}?`;
+      }
       return {
-        sentence: isBdSL ? `আমি সাইন দিয়ে প্রকাশ করছি: "${tokens.join(', ')}"।` : `I am signing: "${tokens.join(' ')}".`,
-        confidence: 0.85,
+        sentence,
+        confidence: 0.88,
         source: 'client-offline-fallback',
         lang: isBdSL ? 'bn' : 'en',
       };

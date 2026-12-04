@@ -1,13 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { classifyLandmarks, GestureStabilizer } from '../services/gestureClassifier';
 import { aiService } from '../services/aiService';
 
 /**
- * useMediaPipe: Real-Time Hand Tracking and ASL Gesture Recognition Hook
+ * useMediaPipe: Real-Time Hand Tracking and Dual (BdSL / ASL) Gesture Recognition Hook
  * Connects HTML5 video to Google MediaPipe Hands, renders 3D joint skeleton on canvas,
- * and passes normalized landmarks to the gesture classifier.
- * 
- * Uses direct requestAnimationFrame processing to prevent camera hardware lockouts.
+ * and routes landmarks cleanly to the active language classifier without overlay lockouts.
  */
 export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled = true, lang = 'asl' } = {}) => {
   const [isReady, setIsReady] = useState(false);
@@ -16,19 +14,38 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
   const [confidence, setConfidence] = useState(0);
 
   const langRef = useRef(lang);
-  useEffect(() => {
-    langRef.current = lang;
-  }, [lang]);
-
+  const onGestureDetectedRef = useRef(onGestureDetected);
   const handsRef = useRef(null);
   const animFrameIdRef = useRef(null);
-  const stabilizerRef = useRef(new GestureStabilizer(5, 1400));
+  const stabilizerRef = useRef(new GestureStabilizer(650, 1500));
   const isSendingFrameRef = useRef(false);
   const lastAiCheckRef = useRef(0);
   const isAiInFlightRef = useRef(false);
+  const backendOnlineRef = useRef(true);
+  const lastBackendProbeRef = useRef(0);
 
   useEffect(() => {
-    if (!enabled) return;
+    onGestureDetectedRef.current = onGestureDetected;
+  }, [onGestureDetected]);
+
+  // Reset overlay and stabilizer cleanly whenever language mode switches
+  useEffect(() => {
+    langRef.current = lang;
+    stabilizerRef.current.reset();
+    setActiveGesture(null);
+    setConfidence(0);
+    lastAiCheckRef.current = 0;
+  }, [lang]);
+
+  useEffect(() => {
+    if (!enabled) {
+      setIsReady(false);
+      setHandCount(0);
+      setActiveGesture(null);
+      setConfidence(0);
+      stabilizerRef.current.reset();
+      return;
+    }
 
     let isMounted = true;
     let checkInterval = null;
@@ -43,7 +60,7 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
         try {
           isSendingFrameRef.current = true;
           await hands.send({ image: video });
-        } catch (e) {
+        } catch {
           // Ignore occasional dropped frames
         } finally {
           isSendingFrameRef.current = false;
@@ -55,8 +72,27 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
       }
     };
 
+    const handleDetectedPrediction = (gesture, conf) => {
+      if (!isMounted) return;
+
+      if (!gesture || gesture === 'UNKNOWN') {
+        setActiveGesture((prev) => (prev === null ? prev : null));
+        setConfidence((prev) => (prev === 0 ? prev : 0));
+        stabilizerRef.current.feed(null);
+        return;
+      }
+
+      // Always update overlay pill dynamically when gesture changes (never lock on first word)
+      setActiveGesture((prev) => (prev === gesture ? prev : gesture));
+      setConfidence((prev) => (prev === conf ? prev : conf));
+
+      const confirmed = stabilizerRef.current.feed(gesture);
+      if (confirmed && onGestureDetectedRef.current) {
+        onGestureDetectedRef.current(confirmed, conf);
+      }
+    };
+
     const initMediaPipe = () => {
-      // Check if MediaPipe is available on the window object (from CDN)
       if (typeof window === 'undefined' || !window.Hands) {
         return false;
       }
@@ -83,26 +119,23 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
           ctx.save();
           ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-          // If hands are detected
-          if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-            setHandCount(results.multiHandLandmarks.length);
+          const multiHands = results.multiHandLandmarks;
+          if (multiHands && multiHands.length > 0) {
+            setHandCount(multiHands.length);
 
-            // Draw each detected hand
-            for (const landmarks of results.multiHandLandmarks) {
-              // Draw connectors if drawing utils are loaded
+            for (const landmarks of multiHands) {
               if (window.drawConnectors && window.HAND_CONNECTIONS) {
                 window.drawConnectors(ctx, landmarks, window.HAND_CONNECTIONS, {
-                  color: '#0284c7', // Brand cyan
+                  color: '#0284c7',
                   lineWidth: 3,
                 });
               } else {
                 drawManualSkeleton(ctx, landmarks, canvas.width, canvas.height);
               }
 
-              // Draw landmark joints
               if (window.drawLandmarks) {
                 window.drawLandmarks(ctx, landmarks, {
-                  color: '#10b981', // Emerald tip
+                  color: '#10b981',
                   lineWidth: 1,
                   radius: 3.5,
                 });
@@ -111,48 +144,60 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
               }
             }
 
-            // 1. Zero-Jank Throttled Backend AI Inference
+            const currentLang = langRef.current;
             const now = performance.now();
-            if (!isAiInFlightRef.current && now - lastAiCheckRef.current > 350) {
-              lastAiCheckRef.current = now;
-              isAiInFlightRef.current = true;
-              aiService.classifyCurrentGesture(results.multiHandLandmarks[0], langRef.current)
-                .then((mlResult) => {
-                  if (!isMounted) return;
-                  // Strict confidence filter (>= 70%) to avoid any random noise
-                  if (mlResult && mlResult.gloss && mlResult.confidence >= 0.70) {
-                    setActiveGesture(mlResult.gloss);
-                    setConfidence(mlResult.confidence);
 
-                    const confirmed = stabilizerRef.current.feed(mlResult.gloss);
-                    if (confirmed && onGestureDetected) {
-                      onGestureDetected(confirmed, mlResult.confidence);
+            // Local client classifier for instant zero-lag preview & offline resilience
+            const clientPred = classifyLandmarks(multiHands, currentLang);
+
+            // Periodically query backend/Python AI microservice (every 240ms)
+            const shouldProbeBackend =
+              backendOnlineRef.current || now - lastBackendProbeRef.current > 6000;
+
+            if (!isAiInFlightRef.current && shouldProbeBackend && now - lastAiCheckRef.current > 240) {
+              lastAiCheckRef.current = now;
+              lastBackendProbeRef.current = now;
+              isAiInFlightRef.current = true;
+
+              aiService
+                .classifyCurrentGesture(multiHands[0], currentLang)
+                .then((mlResult) => {
+                  if (!isMounted || langRef.current !== currentLang) return;
+
+                  if (mlResult && mlResult.gloss && mlResult.confidence >= 0.55) {
+                    backendOnlineRef.current = true;
+                    handleDetectedPrediction(mlResult.gloss, mlResult.confidence);
+                  } else {
+                    if (mlResult === null) {
+                      backendOnlineRef.current = false;
+                    }
+                    if (clientPred) {
+                      handleDetectedPrediction(clientPred.gesture, clientPred.confidence);
+                    } else {
+                      handleDetectedPrediction(null, 0);
                     }
                   }
                 })
-                .catch(() => {})
+                .catch(() => {
+                  backendOnlineRef.current = false;
+                })
                 .finally(() => {
                   isAiInFlightRef.current = false;
                 });
-            }
-
-            // 2. Real-Time Client Fallback Classification
-            const classification = classifyLandmarks(results.multiHandLandmarks);
-
-            if (classification) {
-              setActiveGesture((prev) => prev || classification.gesture);
-              setConfidence((prev) => prev || classification.confidence);
-
-              const confirmed = stabilizerRef.current.feed(classification.gesture);
-              if (confirmed && onGestureDetected) {
-                onGestureDetected(confirmed, classification.confidence);
+            } else if (!backendOnlineRef.current || clientPred) {
+              // Instant live tracking via unified client classifier (respecting currentLang!)
+              if (clientPred) {
+                handleDetectedPrediction(clientPred.gesture, clientPred.confidence);
+              } else if (!backendOnlineRef.current) {
+                handleDetectedPrediction(null, 0);
               }
-            } else {
-              stabilizerRef.current.feed(null);
             }
           } else {
+            // No hands visible: clear overlay pill immediately and reset stabilizer
             setHandCount(0);
-            stabilizerRef.current.feed(null);
+            setActiveGesture(null);
+            setConfidence(0);
+            stabilizerRef.current.reset();
           }
 
           ctx.restore();
@@ -161,7 +206,6 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
         handsRef.current = hands;
         setIsReady(true);
 
-        // Start processing video frames via requestAnimationFrame
         animFrameIdRef.current = requestAnimationFrame(processVideoLoop);
         return true;
       } catch (err) {
@@ -170,7 +214,6 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
       }
     };
 
-    // Retry checking until MediaPipe scripts are loaded
     if (!initMediaPipe()) {
       checkInterval = setInterval(() => {
         if (initMediaPipe()) {
@@ -189,9 +232,10 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
         try {
           handsRef.current.close();
         } catch {}
+        handsRef.current = null;
       }
     };
-  }, [enabled, videoRef, canvasRef, onGestureDetected]);
+  }, [enabled, videoRef, canvasRef]);
 
   return {
     isReady,
@@ -201,15 +245,14 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
   };
 };
 
-// Fallback skeleton rendering if CDN drawing_utils is slow to load
 function drawManualSkeleton(ctx, landmarks, width, height) {
   const connections = [
-    [0, 1], [1, 2], [2, 3], [3, 4],       // Thumb
-    [0, 5], [5, 6], [6, 7], [7, 8],       // Index
-    [5, 9], [9, 10], [10, 11], [11, 12],  // Middle
-    [9, 13], [13, 14], [14, 15], [15, 16],// Ring
-    [13, 17], [17, 18], [18, 19], [19, 20],// Pinky
-    [0, 17]                               // Palm base
+    [0, 1], [1, 2], [2, 3], [3, 4],
+    [0, 5], [5, 6], [6, 7], [7, 8],
+    [5, 9], [9, 10], [10, 11], [11, 12],
+    [9, 13], [13, 14], [14, 15], [15, 16],
+    [13, 17], [17, 18], [18, 19], [19, 20],
+    [0, 17]
   ];
 
   ctx.strokeStyle = '#38bdf8';

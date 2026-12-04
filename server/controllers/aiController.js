@@ -12,40 +12,69 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
   }
 
   const wrist = landmarks[0];
-  const thumbTip = landmarks[4];
-  const indexTip = landmarks[8];
-  const indexPip = landmarks[6];
-  const middleTip = landmarks[12];
-  const middlePip = landmarks[10];
-  const ringTip = landmarks[16];
-  const pinkyTip = landmarks[20];
+  const middleMcp = landmarks[9];
+  const dist2d = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
+  const palmSize = Math.max(dist2d(wrist, middleMcp), 0.05);
 
-  const dist = (p1, p2) => Math.hypot(p1.x - p2.x, p1.y - p2.y);
+  const isExt = (tipIdx, pipIdx, mcpIdx) =>
+    dist2d(landmarks[tipIdx], wrist) > dist2d(landmarks[pipIdx], wrist) * 1.12 &&
+    dist2d(landmarks[tipIdx], landmarks[mcpIdx]) > dist2d(landmarks[pipIdx], landmarks[mcpIdx]) * 1.05;
 
-  const indexExt = dist(indexTip, wrist) > dist(indexPip, wrist) * 1.15;
-  const middleExt = dist(middleTip, wrist) > dist(middlePip, wrist) * 1.15;
-  const thumbExt = dist(thumbTip, landmarks[5]) > 0.15;
-  const pinkyExt = dist(pinkyTip, wrist) > 0.25;
+  const indexExt = isExt(8, 6, 5);
+  const middleExt = isExt(12, 10, 9);
+  const ringExt = isExt(16, 14, 13);
+  const pinkyExt = isExt(20, 18, 17);
+  const thumbExt =
+    dist2d(landmarks[4], landmarks[5]) > dist2d(landmarks[3], landmarks[5]) * 1.15 &&
+    dist2d(landmarks[4], landmarks[17]) > dist2d(landmarks[2], landmarks[17]) * 1.08;
 
-  const isBdSL = lang.toLowerCase() === 'bdsl' || lang.toLowerCase() === 'bn';
+  const thumbIndexRatio = dist2d(landmarks[4], landmarks[8]) / palmSize;
+  const indexMiddleRatio = dist2d(landmarks[8], landmarks[12]) / palmSize;
+  const thumbUpward = landmarks[4].y < wrist.y - palmSize * 0.25;
 
-  if (thumbExt && indexExt && middleExt && pinkyExt) {
+  const isBdSL = ['bdsl', 'bn', 'bangla'].includes((lang || 'asl').toLowerCase());
+
+  if (thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
     return { gesture: isBdSL ? 'বাবা' : 'HELLO', confidence: 0.95 };
   }
-  if (thumbExt && indexExt && !middleExt && pinkyExt) {
-    return { gesture: isBdSL ? 'মা' : 'I LOVE YOU', confidence: 0.97 };
+  if (!thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
+    return { gesture: isBdSL ? 'মা' : 'THANK YOU', confidence: 0.94 };
   }
-  if (thumbExt && !indexExt && !middleExt && !pinkyExt) {
+  if (thumbIndexRatio < 0.36 && middleExt && ringExt && pinkyExt) {
+    return { gesture: isBdSL ? 'আম' : 'OK', confidence: 0.94 };
+  }
+  if (thumbExt && indexExt && !middleExt && !ringExt && pinkyExt) {
+    return { gesture: isBdSL ? 'চিকিৎসা' : 'I LOVE YOU', confidence: 0.96 };
+  }
+  if (thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
+    return { gesture: isBdSL ? 'চা' : 'DOCTOR', confidence: 0.94 };
+  }
+  if (!thumbExt && indexExt && middleExt && ringExt && !pinkyExt) {
+    return { gesture: isBdSL ? 'ব্যান্ডেজ' : 'WATER', confidence: 0.93 };
+  }
+  if (thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt && thumbIndexRatio > 0.65) {
+    return { gesture: isBdSL ? 'ক্যাপসুল' : 'PLEASE', confidence: 0.92 };
+  }
+  if (!thumbExt && indexExt && middleExt && !ringExt && !pinkyExt && indexMiddleRatio > 0.28) {
+    return { gesture: isBdSL ? 'বোন' : 'PEACE', confidence: 0.93 };
+  }
+  if (indexExt && middleExt && !ringExt && !pinkyExt && thumbIndexRatio < 0.42) {
+    return { gesture: isBdSL ? 'বাত' : 'NO', confidence: 0.90 };
+  }
+  if (thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt && thumbUpward) {
     return { gesture: isBdSL ? 'ডাক্তার' : 'HELP', confidence: 0.94 };
   }
-  if (!thumbExt && indexExt && !middleExt && !pinkyExt) {
-    return { gesture: isBdSL ? 'ভাই' : 'WHERE', confidence: 0.91 };
+  if (!thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
+    return { gesture: isBdSL ? 'বিস্কুট' : 'RESTROOM', confidence: 0.91 };
   }
-  if (!thumbExt && !indexExt && !middleExt && !pinkyExt) {
-    return { gesture: isBdSL ? 'আলু' : 'YES', confidence: 0.89 };
+  if (!thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt) {
+    return { gesture: isBdSL ? 'ভাই' : 'WHERE', confidence: 0.92 };
+  }
+  if (!thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt) {
+    return { gesture: isBdSL ? 'দুর্বল' : 'YES', confidence: 0.91 };
   }
 
-  return { gesture: isBdSL ? 'চিকিৎসা' : 'THANK YOU', confidence: 0.90 };
+  return { gesture: 'UNKNOWN', confidence: 0.0 };
 }
 
 export const reconstructSignSentence = async (req, res, next) => {
