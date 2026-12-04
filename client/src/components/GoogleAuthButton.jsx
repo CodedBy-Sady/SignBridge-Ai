@@ -131,14 +131,9 @@ export const GoogleAuthButton = ({
         )}
       </button>
 
-<<<<<<< HEAD
-      <div className="flex items-center justify-center gap-1.5 mt-2.5 text-[11px] text-slate-400">
-        <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-=======
       {/* Subtle OAuth 2.0 Verification Badge */}
       <div className={`flex items-center justify-center gap-1.5 mt-2.5 text-[11px] ${isDark ? 'text-[#B4B9DC]/80' : 'text-slate-400'}`}>
-        <ShieldCheck className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" />
->>>>>>> 4781f76e5c366e205b5334bd54ca749f307e8af7
+        <ShieldCheck className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-[#5EEAD4]' : 'text-emerald-500'}`} />
         <span>Verified Google OAuth 2.0 Authentication</span>
       </div>
     </div>
