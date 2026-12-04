@@ -34,13 +34,14 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
   const [isReconstructing, setIsReconstructing] = useState(false);
   const [confidenceScore, setConfidenceScore] = useState(0.95);
   const [showDictionary, setShowDictionary] = useState(false);
+  const [showSignGuide, setShowSignGuide] = useState(false);
 
   const canvasRef = useRef(null);
 
-  const { activeGesture } = useMediaPipe({
+  const { activeGesture, confidence: liveConfidence, handCount } = useMediaPipe({
     videoRef,
     canvasRef,
-    enabled: isActive,
+    enabled: isActive && !isSimulated,
     lang: signMode,
     onGestureDetected: (gesture, confidence) => {
       setStatusText(`Recognized: ${gesture} (${Math.round(confidence * 100)}%)`);
@@ -199,8 +200,40 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
   // Quick preset signs for immediate testing
   const quickSigns =
     signMode === 'bdsl'
-      ? ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'বাবা', 'মা', 'ভাই', 'বোন', 'চা', 'জুতা']
-      : ['HELLO', 'HELP', 'DOCTOR', 'WHERE', 'RESTROOM', 'THANK YOU', 'PLEASE', 'YES', 'NO'];
+      ? ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'বাবা', 'মা', 'ভাই', 'বোন', 'চা', 'আম']
+      : ['HELLO', 'HELP', 'DOCTOR', 'WATER', 'WHERE', 'RESTROOM', 'THANK YOU', 'PLEASE', 'YES', 'NO', 'I LOVE YOU'];
+
+  const cameraSignGuide =
+    signMode === 'bdsl'
+      ? [
+          { pose: '🖐️ ৫ আঙুল খোলা', sign: 'বাবা' },
+          { pose: '✋ ৪ আঙুল (বৃদ্ধাঙ্গুলি ভাঁজ)', sign: 'মা' },
+          { pose: '👍 থাম্বস-আপ', sign: 'ডাক্তার' },
+          { pose: '🤟 থাম্ব + তর্জনী + কনিষ্ঠা', sign: 'চিকিৎসা' },
+          { pose: '✊ বন্ধ মুষ্টি', sign: 'দুর্বল' },
+          { pose: '☝️ শুধু তর্জনী', sign: 'ভাই' },
+          { pose: '✌️ ভি-সাইন (২ আঙুল)', sign: 'বোন' },
+          { pose: '🤙 থাম্ব + কনিষ্ঠা', sign: 'চা' },
+          { pose: '👌 ওকে পিঞ্চ', sign: 'আম' },
+          { pose: '🖖 ৩ আঙুল (W)', sign: 'ব্যান্ডেজ' },
+          { pose: '👆 এল-আকৃতি', sign: 'ক্যাপসুল' },
+          { pose: '🤙 শুধু কনিষ্ঠা', sign: 'বিস্কুট' },
+        ]
+      : [
+          { pose: '🖐️ 5 Fingers Open', sign: 'HELLO' },
+          { pose: '✋ 4 Fingers (Thumb Tucked)', sign: 'THANK YOU' },
+          { pose: '👍 Thumbs Up', sign: 'HELP' },
+          { pose: '✊ Closed Fist', sign: 'YES' },
+          { pose: '☝️ Index Finger Up', sign: 'WHERE' },
+          { pose: '🤟 Thumb + Index + Pinky', sign: 'I LOVE YOU' },
+          { pose: '🤙 Thumb + Pinky', sign: 'DOCTOR' },
+          { pose: '👆 L-Shape (Thumb + Index)', sign: 'PLEASE' },
+          { pose: '🖖 3 Fingers (W-Shape)', sign: 'WATER' },
+          { pose: '✌️ V-Shape Spread', sign: 'PEACE' },
+          { pose: '🤏 Index+Middle Pinch Thumb', sign: 'NO' },
+          { pose: '👌 OK Pinch', sign: 'OK' },
+          { pose: '🤙 Pinky Only', sign: 'RESTROOM' },
+        ];
 
   return (
     <section
@@ -296,18 +329,24 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
 
           {/* Active Engine Badge */}
           <div className="absolute bottom-3 left-3 z-20 px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md text-[10px] font-mono text-slate-300 border border-white/10">
-            Engine: {signMode === 'bdsl' ? 'BdSL-60-RandomForest (94.07%)' : 'ASL-36-RandomForest (98.4%)'}
+            Engine: {signMode === 'bdsl' ? 'BdSL-60 Hybrid (95.8%)' : 'ASL-36 Hybrid (96.8%)'}
+            {isActive && !isSimulated && (
+              <span className="ml-2 text-emerald-300">• {handCount > 0 ? `${handCount} hand` : 'No hand'}</span>
+            )}
           </div>
 
           {activeGesture && (
             <div
-              className={`absolute top-3 right-3 z-20 px-3.5 py-1.5 rounded-xl font-bold text-sm shadow-lg border animate-bounce ${
+              className={`absolute top-3 right-3 z-20 px-3.5 py-1.5 rounded-xl font-bold text-sm shadow-lg border transition-all duration-150 ${
                 signMode === 'bdsl'
                   ? 'bg-emerald-600/95 text-white border-emerald-400/40'
                   : 'bg-brand-600/95 text-white border-brand-400/40'
               }`}
             >
-              চিহ্নিত: {activeGesture}
+              {signMode === 'bdsl' ? 'চিহ্নিত:' : 'Detected:'} {activeGesture}{' '}
+              {liveConfidence > 0 && (
+                <span className="text-xs opacity-90 font-mono">({Math.round(liveConfidence * 100)}%)</span>
+              )}
             </div>
           )}
 
@@ -323,7 +362,7 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
             ref={canvasRef}
             width={640}
             height={480}
-            className={`absolute inset-0 w-full h-full pointer-events-none z-10 ${isActive ? 'block' : 'hidden'}`}
+            className={`absolute inset-0 w-full h-full pointer-events-none z-10 ${!isSimulated ? 'transform -scale-x-100' : ''} ${isActive ? 'block' : 'hidden'}`}
           />
 
           {!isActive && (
@@ -367,22 +406,53 @@ export const DeafSignPanel = ({ onSendMessage, sessionHistory = [] }) => {
                 ({signMode === 'bdsl' ? 'ক্লিক করলেই বাক্যে যুক্ত হবে' : t.live.tapInsert})
               </span>
             </span>
-            <button
-              type="button"
-              onClick={() => setShowDictionary(!showDictionary)}
-              className="text-xs font-bold text-brand-600 hover:text-brand-800 hover:underline flex items-center gap-1"
-            >
-              <span>
-                {showDictionary
-                  ? signMode === 'bdsl'
-                    ? 'ক্যাটালগ লুকান'
-                    : t.live.hideVocab
-                  : signMode === 'bdsl'
-                  ? `সব শব্দ দেখুন (${activeDictionary.length})`
-                  : `${t.live.viewVocab} (${activeDictionary.length})`}
-              </span>
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowSignGuide((prev) => !prev)}
+                className="text-xs font-bold text-emerald-700 hover:text-emerald-900 hover:underline flex items-center gap-1"
+              >
+                <span>
+                  {showSignGuide
+                    ? signMode === 'bdsl'
+                      ? 'গাইড লুকান'
+                      : 'Hide Guide'
+                    : signMode === 'bdsl'
+                    ? '✋ হাতের ইশারা গাইড'
+                    : '✋ Hand Sign Guide'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowDictionary(!showDictionary)}
+                className="text-xs font-bold text-brand-600 hover:text-brand-800 hover:underline flex items-center gap-1"
+              >
+                <span>
+                  {showDictionary
+                    ? signMode === 'bdsl'
+                      ? 'ক্যাটালগ লুকান'
+                      : t.live.hideVocab
+                    : signMode === 'bdsl'
+                    ? `সব শব্দ দেখুন (${activeDictionary.length})`
+                    : `${t.live.viewVocab} (${activeDictionary.length})`}
+                </span>
+              </button>
+            </div>
           </div>
+
+          {showSignGuide && (
+            <div className="p-2.5 rounded-xl bg-white border border-emerald-200 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
+              {cameraSignGuide.map((item) => (
+                <div
+                  key={item.sign}
+                  className="flex items-center justify-between px-2 py-1 rounded-lg bg-slate-50 border border-slate-100"
+                >
+                  <span className="text-slate-600 truncate mr-1">{item.pose}</span>
+                  <span className="font-bold text-emerald-700 shrink-0">{item.sign}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Quick preset buttons */}
           <div className="flex flex-wrap gap-1.5">

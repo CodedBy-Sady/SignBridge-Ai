@@ -10,83 +10,200 @@ if (apiKey && apiKey !== 'YOUR_GEMINI_API_KEY') {
   genAI = new GoogleGenerativeAI(apiKey);
 }
 
+const BDSL_FAMILY_SET = new Set(['বাবা', 'মা', 'ভাই', 'বোন', 'বৌ', 'চাচা', 'চাচী', 'দাদা/নানা', 'দাদী/নানী', 'দেবর', 'দুলাভাই', 'কন্যা', 'আত্মীয়']);
+const BDSL_MEDICAL_SET = new Set(['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল', 'ডেঙ্গু', 'বাত', 'চোখ ওঠা', 'দংশন', 'এইডস']);
+const BDSL_FOOD_SET = new Set(['চা', 'আম', 'আলু', 'আনারস', 'আঙ্গুর', 'আপেল', 'বিস্কুট', 'বরই', 'কেক', 'চাল', 'চিনি', 'চিপস', 'চকলেট', 'ডাল']);
+
+const formatBanglaList = (items) => {
+  if (items.length === 0) return '';
+  if (items.length === 1) return items[0];
+  if (items.length === 2) return `${items[0]} এবং ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')} এবং ${items[items.length - 1]}`;
+};
+
+const getBanglaPossessive = (word) => {
+  const map = {
+    'মা': 'মায়ের',
+    'বাবা': 'বাবার',
+    'ভাই': 'ভাইয়ের',
+    'বোন': 'বোনের',
+    'বৌ': 'বৌয়ের',
+    'চাচা': 'চাচার',
+    'চাচী': 'চাচীর',
+    'কন্যা': 'কন্যার',
+    'দাদা/নানা': 'দাদার',
+    'দাদী/নানী': 'দাদীর',
+  };
+  return map[word] || `${word}-এর`;
+};
+
+const buildNaturalBanglaSentence = (tokens) => {
+  const family = tokens.filter((t) => BDSL_FAMILY_SET.has(t));
+  const medical = tokens.filter((t) => BDSL_MEDICAL_SET.has(t));
+  const food = tokens.filter((t) => BDSL_FOOD_SET.has(t));
+  const others = tokens.filter((t) => !BDSL_FAMILY_SET.has(t) && !BDSL_MEDICAL_SET.has(t) && !BDSL_FOOD_SET.has(t));
+
+  const famPossessive = family.length > 0 ? getBanglaPossessive(family[0]) : '';
+  const subject = family.length > 0 ? `আমার ${famPossessive}` : 'আমার';
+  const subjectPlain = family.length > 0 ? `আমার ${family[0]}` : 'আমি';
+
+  if (medical.length > 0) {
+    const hasWeak = medical.includes('দুর্বল');
+    const hasDoctor = medical.includes('ডাক্তার');
+    const hasTreatment = medical.includes('চিকিৎসা');
+    const extras = medical.filter((m) => !['দুর্বল', 'ডাক্তার', 'চিকিৎসা'].includes(m));
+
+    if (hasWeak && hasDoctor && hasTreatment) {
+      return `${subjectPlain} খুব দুর্বল বোধ ${family.length ? 'করছেন' : 'করছি'}, জরুরি চিকিৎসার জন্য একজন ডাক্তার ডাকা প্রয়োজন।`;
+    }
+    if (hasWeak && hasDoctor) {
+      return `${subjectPlain} অনেক দুর্বল বোধ ${family.length ? 'করছেন' : 'করছি'}, দয়া করে দ্রুত একজন ডাক্তার ডাকুন।`;
+    }
+    if (hasDoctor && hasTreatment) {
+      return `${subject} জরুরি চিকিৎসার জন্য একজন ডাক্তারের সাথে কথা বলা প্রয়োজন।`;
+    }
+    if (extras.length > 0 && hasDoctor) {
+      return `${subject} ${formatBanglaList(extras)}-এর সমস্যার জন্য দ্রুত একজন ডাক্তার দেখানো প্রয়োজন।`;
+    }
+    if (extras.length > 0) {
+      return `${subject} জন্য দয়া করে ${formatBanglaList(extras)} এবং প্রয়োজনীয় চিকিৎসা সহায়তা দিন।`;
+    }
+    if (hasDoctor) {
+      return `${subject} জন্য জরুরি একজন ডাক্তার প্রয়োজন।`;
+    }
+    if (hasTreatment) {
+      return `দয়া করে ${subject} জরুরি চিকিৎসার ব্যবস্থা করুন।`;
+    }
+    if (hasWeak) {
+      return `${subjectPlain} খুব দুর্বল বোধ ${family.length ? 'করছেন' : 'করছি'}, একটু সাহায্য করুন।`;
+    }
+  }
+
+  if (food.length > 0) {
+    const foodDesc = food.map((item) => (item === 'চা' ? 'এক কাপ চা' : item));
+    const recipient = family.length > 0 ? `আমার ${famPossessive} জন্য ` : 'আমাকে ';
+    return `দয়া করে ${recipient}${formatBanglaList(foodDesc)} দিন।`;
+  }
+
+  if (others.length > 0) {
+    const recipient = family.length > 0 ? `আমার ${famPossessive} ` : 'আমার ';
+    return `দয়া করে ${recipient}${formatBanglaList(others)} প্রয়োজন, একটু সাহায্য করবেন কি?`;
+  }
+
+  if (family.length > 0) {
+    return `আমি আমার ${formatBanglaList(family)}-এর সাথে যোগাযোগ করতে চাই।`;
+  }
+
+  return `দয়া করে ${formatBanglaList(tokens)} সম্পর্কে সাহায্য করুন।`;
+};
+
+const buildNaturalEnglishSentence = (tokens) => {
+  // Merge consecutive single-letter fingerspelling tokens (e.g. H E L P -> HELP)
+  const merged = [];
+  let letterRun = [];
+  for (const tok of tokens) {
+    if (/^[A-Z]$/.test(tok)) {
+      letterRun.push(tok);
+    } else {
+      if (letterRun.length > 0) {
+        merged.push(letterRun.join(''));
+        letterRun = [];
+      }
+      merged.push(tok);
+    }
+  }
+  if (letterRun.length > 0) {
+    merged.push(letterRun.join(''));
+  }
+
+  const upperList = merged.map((t) => t.toUpperCase());
+  const has = (w) => upperList.includes(w);
+
+  const parts = [];
+  if (has('HELLO')) parts.push('Hello!');
+
+  if (has('HELP') && has('DOCTOR')) {
+    parts.push('Please help me, I urgently need a doctor.');
+  } else if (has('DOCTOR') && has('WATER')) {
+    parts.push('I need a doctor and some drinking water, please.');
+  } else if (has('WHERE') && has('RESTROOM')) {
+    parts.push('Excuse me, could you please tell me where the restroom is?');
+  } else if (has('WHERE') && has('DOCTOR')) {
+    parts.push('Could you please tell me where the doctor is?');
+  } else if (has('HELP') && has('WATER')) {
+    parts.push('Could you please help me get some water?');
+  } else if (has('PLEASE') && has('WATER')) {
+    parts.push('Could you please give me a glass of water?');
+  } else if (has('PLEASE') && has('HELP')) {
+    parts.push('Excuse me, could you please help me?');
+  } else if (has('HELP')) {
+    parts.push('I need some help, please.');
+  } else if (has('DOCTOR')) {
+    parts.push('I need to see a doctor.');
+  } else if (has('WATER')) {
+    parts.push('Could I have some water, please?');
+  } else if (has('RESTROOM')) {
+    parts.push('Where is the nearest restroom?');
+  } else if (has('WHERE')) {
+    parts.push('Excuse me, could you give me directions?');
+  }
+
+  if (has('I LOVE YOU')) {
+    parts.push('I appreciate and care about you very much.');
+  }
+  if (has('PEACE') && parts.length === 0) {
+    parts.push('Wishing you peace and a great day!');
+  }
+  if (has('THANK YOU')) {
+    parts.push('Thank you very much!');
+  } else if (has('YES') && parts.length === 0) {
+    parts.push('Yes, I agree.');
+  } else if (has('NO') && parts.length === 0) {
+    parts.push('No, thank you.');
+  } else if (has('OK') && parts.length === 0) {
+    parts.push('Okay, understood.');
+  } else if (has('PLEASE') && parts.length === 0) {
+    parts.push('Please assist me.');
+  }
+
+  if (parts.length > 0) {
+    return parts.join(' ');
+  }
+
+  const clean = merged.map((t) => t.toLowerCase()).join(' ');
+  return `Excuse me, I am trying to communicate: ${clean}.`;
+};
+
 /**
  * Fallback linguistic reconstructor for isolated sign language glosses
  * when GEMINI_API_KEY is not configured or offline.
  */
 const fallbackReconstruct = (glosses, isBangla = false) => {
-  const glossStr = Array.isArray(glosses) ? glosses.join(' ') : String(glosses);
+  const tokens = Array.isArray(glosses)
+    ? glosses.map((t) => String(t).trim()).filter(Boolean)
+    : String(glosses).trim().split(/\s+/).filter(Boolean);
+
+  if (tokens.length === 0) {
+    return isBangla ? 'নমস্কার / আসসালামু আলাইকুম।' : 'Hello.';
+  }
 
   if (isBangla) {
-    const bdslDictionary = {
+    const cleanStr = tokens.join(' ');
+    const exactPhrases = {
       'ডাক্তার চিকিৎসা দুর্বল': 'আমার শরীর খুব দুর্বল লাগছে, চিকিৎসার জন্য জরুরি একজন ডাক্তার প্রয়োজন।',
-      'ডাক্তার দুর্বল': 'আমার শরীর অনেক দুর্বল, দয়া করে একজন ডাক্তার ডাকুন।',
-      'চিকিৎসা দুর্বল': 'আমার জরুরি চিকিৎসা প্রয়োজন, আমি খুব দুর্বল।',
-      'ডাক্তার চিকিৎসা': 'আমার চিকিৎসার জন্য একজন ডাক্তারের সাথে কথা বলতে হবে।',
-      'ডাক্তার': 'আমার জরুরি একজন ডাক্তার প্রয়োজন।',
-      'চিকিৎসা': 'দয়া করে আমার চিকিৎসার ব্যবস্থা করুন।',
-      'দুর্বল': 'আমি খুব দুর্বল বোধ করছি।',
-      'ব্যান্ডেজ': 'আমার ক্ষতস্থানে একটি ব্যান্ডেজ বেঁধে দিন।',
-      'ক্যাপসুল': 'আমার প্রেসক্রিপশনের ক্যাপসুল ঔষধটি দিন।',
-      'ডেঙ্গু': 'আমার তীব্র জ্বর, ডেঙ্গু পরীক্ষা করানো দরকার।',
-      'চোখ ওঠা': 'আমার চোখে প্রদাহ হয়েছে, চোখ উঠেছে।',
-      'বাত': 'আমার বাতের ব্যথায় খুব কষ্ট হচ্ছে।',
-      'দংশন': 'আমাকে কিছুতে দংশন করেছে, দ্রুত সাহায্য করুন।',
-      'বাবা': 'তিনি আমার বাবা।',
-      'মা': 'আমার মা কেমন আছেন?',
-      'ভাই': 'আমার ভাই আমাকে সাহায্য করবেন।',
-      'বোন': 'তিনি আমার বোন।',
-      'চা': 'দয়া করে আমাকে এক কাপ চা দিন।',
-      'পানি': 'আমাকে একটু খাবার পানি দিন।',
-      'ভাত': 'আমার ক্ষুধা পেয়েছে, খাবার প্রয়োজন।',
-      'জুতা': 'আমার জুতা কোথায়?'
+      'বাবা মা': 'আমার বাবা এবং মা আমার সাথে আছেন।',
+      'মা চা': 'দয়া করে আমার মায়ের জন্য এক কাপ চা দিন।',
+      'বাবা চা': 'দয়া করে আমার বাবার জন্য এক কাপ চা দিন।',
+      'ভাই বোন': 'তিনি আমার ভাই ও বোন।',
+      'চিকিৎসা ব্যান্ডেজ': 'আমার ক্ষতস্থানে ব্যান্ডেজ ও জরুরি চিকিৎসা প্রয়োজন।',
     };
-
-    const cleanStr = glossStr.trim();
-    for (const [key, value] of Object.entries(bdslDictionary)) {
-      if (cleanStr.includes(key)) {
-        return value;
-      }
+    if (exactPhrases[cleanStr]) {
+      return exactPhrases[cleanStr];
     }
-
-    const tokens = cleanStr.split(/\s+/).filter(Boolean);
-    if (tokens.length === 0) return 'নমস্কার / আসসালামু আলাইকুম।';
-    return `আমি সাইন দিয়ে প্রকাশ করছি: "${tokens.join(', ')}"।`;
+    return buildNaturalBanglaSentence(tokens);
   }
 
-  const upperGloss = glossStr.toUpperCase();
-  const dictionary = {
-    'HELLO': 'Hello, nice to see you.',
-    'HELLO MEET NICE': 'Hello, it is very nice to meet you.',
-    'MEET NICE': 'Nice to meet you.',
-    'HELP DOCTOR': 'I need a doctor for help.',
-    'DOCTOR HELP': 'Please help, I need a doctor.',
-    'HELP': 'I need help.',
-    'THANK YOU': 'Thank you very much.',
-    'THANKS': 'Thank you.',
-    'YES': 'Yes, exactly.',
-    'NO': 'No, thank you.',
-    'PLEASE': 'Please.',
-    'WHERE RESTROOM': 'Where is the nearest restroom?',
-    'WHERE BATHROOM': 'Could you please tell me where the bathroom is?',
-    'NEED DIRECTIONS TRAIN STATION': 'Could you please give me directions to the train station?',
-    'MY NAME': 'My name is...',
-    'GOOD MORNING': 'Good morning!',
-    'GOOD AFTERNOON': 'Good afternoon!',
-    'EMERGENCY': 'This is an emergency, please assist me.'
-  };
-
-  for (const [key, value] of Object.entries(dictionary)) {
-    if (upperGloss.includes(key)) {
-      return value;
-    }
-  }
-
-  const tokens = upperGloss.toLowerCase().split(/\s+/).filter(Boolean);
-  if (tokens.length === 0) return 'Hello.';
-
-  const capitalized = tokens.map((t, idx) => idx === 0 ? t.charAt(0).toUpperCase() + t.slice(1) : t).join(' ');
-  return `I am indicating: ${capitalized}.`;
+  return buildNaturalEnglishSentence(tokens);
 };
 
 export const reconstructSentenceFromGlosses = async (glossTokens, conversationHistory = [], lang = 'asl') => {
