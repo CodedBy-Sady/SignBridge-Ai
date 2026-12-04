@@ -20,6 +20,11 @@ export const CommunicatePage = ({ onOpenAuth }) => {
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('split');
 
+  // Always land at the top of the conversation workspace on open / auth unlock
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [isAuthenticated]);
+
   useEffect(() => {
     if (!isAuthenticated) return;
 

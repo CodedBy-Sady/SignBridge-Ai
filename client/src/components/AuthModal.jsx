@@ -92,7 +92,11 @@ export const AuthModal = ({ isOpen, onClose, initialMode = 'login', onSuccess })
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = prevOverflow;
       if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
-        previousFocusRef.current.focus();
+        try {
+          previousFocusRef.current.focus({ preventScroll: true });
+        } catch {
+          previousFocusRef.current.focus();
+        }
       }
     };
   }, [isOpen, onClose]);

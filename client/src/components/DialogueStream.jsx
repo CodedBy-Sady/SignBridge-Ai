@@ -19,22 +19,24 @@ export const DialogueStream = ({ messages = [], onEndSession }) => {
   const [copiedId, setCopiedId] = React.useState(null);
   const scrollContainerRef = useRef(null);
   const prevCountRef = useRef(messages.length);
-  const hasInitializedRef = useRef(false);
+  const hasSeededSessionRef = useRef(messages.length > 0);
 
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    // Do not scroll on initial mount or initial session-load population
-    if (!hasInitializedRef.current) {
-      hasInitializedRef.current = true;
+    // Skip scrolling on initial mount and initial async session hydration
+    if (!hasSeededSessionRef.current) {
+      if (messages.length > 0) {
+        hasSeededSessionRef.current = true;
+      }
       prevCountRef.current = messages.length;
       return;
     }
 
     if (messages.length > prevCountRef.current) {
       const latest = messages[messages.length - 1];
-      if (prevCountRef.current > 0 || (latest && latest.sender_role !== 'system')) {
+      if (latest && latest.sender_role !== 'system') {
         container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
       }
     }
