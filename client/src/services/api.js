@@ -75,6 +75,7 @@ export const aiAPI = {
 export const profileAPI = {
   getMyProfile: () => api.get('/profile/me'),
   updateMyProfile: (data) => api.put('/profile/me', data),
+  deleteAccount: () => api.delete('/profile/me'),
   checkUsername: (username) => api.get('/profile/check-username', { params: { username } }),
   updatePassword: (data) => api.put('/profile/password', data),
   heartbeat: () => api.post('/profile/presence/heartbeat'),

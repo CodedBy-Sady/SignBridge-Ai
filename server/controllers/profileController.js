@@ -5,8 +5,8 @@ const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,30}$/;
 const COMMUNICATION_TYPES = ['Deaf', 'Hard of Hearing', 'Hearing', 'Prefer not to say'];
 const PREFERRED_LANGUAGES = ['Bengali', 'English', 'Spanish', 'Hindi', 'Arabic'];
 const SUPPORTED_SIGN_LANGUAGES = ['Bangla Sign Language', 'ASL'];
-const PREFERRED_COMMUNICATIONS = ['Sign Language', 'Text', 'Voice', 'Both'];
-const ACCESSIBILITY_PREFERENCES = ['Captions', 'Text Display', 'Voice Output'];
+const PREFERRED_COMMUNICATIONS = ['Sign Language', 'Text', 'Voice', 'Both', 'Both (Sign & Voice)'];
+const ACCESSIBILITY_PREFERENCES = ['Captions', 'Text Display', 'Voice Output', 'Combined Accessibility Options'];
 const VISIBILITY_OPTIONS = ['public', 'connections', 'private'];
 
 const sanitizeText = (value, maxLength = 200) => {
@@ -190,13 +190,18 @@ export const updateMyProfile = async (req, res, next) => {
     // Email and phone remain private by default unless explicitly toggled
     const show_email = Boolean(body.show_email);
     const show_phone = Boolean(body.show_phone);
+    const show_dob = body.show_dob === undefined ? true : Boolean(body.show_dob);
     const show_online_status = body.show_online_status === undefined ? true : Boolean(body.show_online_status);
 
     const rawA11y = body.accessibility_settings || {};
     const accessibility_settings = {
       highContrast: Boolean(rawA11y.highContrast),
       fontSize: ['normal', 'large', 'xlarge'].includes(rawA11y.fontSize) ? rawA11y.fontSize : 'normal',
-      soundEffects: rawA11y.soundEffects === undefined ? true : Boolean(rawA11y.soundEffects)
+      soundEffects: rawA11y.soundEffects === undefined ? true : Boolean(rawA11y.soundEffects),
+      captionsEnabled: rawA11y.captionsEnabled === undefined ? true : Boolean(rawA11y.captionsEnabled),
+      voiceOutputEnabled: rawA11y.voiceOutputEnabled === undefined ? true : Boolean(rawA11y.voiceOutputEnabled),
+      themeMode: rawA11y.themeMode === 'dark' ? 'dark' : 'light',
+      notificationsEnabled: rawA11y.notificationsEnabled === undefined ? true : Boolean(rawA11y.notificationsEnabled)
     };
 
     const full_name = `${first_name} ${last_name}`.trim();
@@ -223,6 +228,7 @@ export const updateMyProfile = async (req, res, next) => {
       profile_visibility,
       show_email,
       show_phone,
+      show_dob,
       show_online_status
     });
 
@@ -322,6 +328,18 @@ export const getPublicProfile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'User profile not found.' });
     }
     return res.json({ success: true, profile });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteMyAccount = async (req, res, next) => {
+  try {
+    await userModel.deleteById(req.user.id);
+    return res.json({
+      success: true,
+      message: 'Your account has been permanently deleted.'
+    });
   } catch (error) {
     next(error);
   }
