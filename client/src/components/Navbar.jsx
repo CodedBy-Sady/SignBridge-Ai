@@ -12,6 +12,9 @@ export const Navbar = ({ onOpenAuth }) => {
   const { lang, toggleLang, t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [a11yOpen, setA11yOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
+  const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0, opacity: 0 });
+  const navItemRefs = useRef({});
   const a11yRef = useRef(null);
   const location = useLocation();
 
@@ -44,6 +47,67 @@ export const Navbar = ({ onOpenAuth }) => {
     };
   }, []);
 
+  // Scroll-spy for homepage navigation sections
+  useEffect(() => {
+    if (!isHome) {
+      setActiveSection('');
+      return;
+    }
+
+    const sectionIds = ['mission', 'how', 'features', 'demo', 'faq'];
+    const updateActiveSection = () => {
+      const scrollBottom = window.innerHeight + window.scrollY;
+      const docHeight = document.documentElement.scrollHeight;
+      if (docHeight - scrollBottom < 80) {
+        const lastEl = document.getElementById('faq');
+        if (lastEl) {
+          setActiveSection('faq');
+          return;
+        }
+      }
+
+      let current = '';
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= 160) {
+          current = id;
+        }
+      }
+      setActiveSection(current);
+    };
+
+    updateActiveSection();
+    window.addEventListener('scroll', updateActiveSection, { passive: true });
+    return () => window.removeEventListener('scroll', updateActiveSection);
+  }, [isHome]);
+
+  // Update animated sliding pill position when activeSection or language changes
+  useEffect(() => {
+    if (!isHome || !activeSection) {
+      setIndicatorStyle((prev) => ({ ...prev, opacity: 0 }));
+      return;
+    }
+
+    const updateIndicator = () => {
+      const el = navItemRefs.current[activeSection];
+      if (!el) return;
+      setIndicatorStyle({
+        left: el.offsetLeft,
+        width: el.offsetWidth,
+        opacity: 1,
+      });
+    };
+
+    const rafId = requestAnimationFrame(updateIndicator);
+    window.addEventListener('resize', updateIndicator);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', updateIndicator);
+    };
+  }, [activeSection, isHome, lang]);
+
   return (
     <>
       <a
@@ -68,25 +132,50 @@ export const Navbar = ({ onOpenAuth }) => {
           <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
             {isHome ? (
               <>
-                <a href="#mission" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
-                  {t.nav.ourGoal}
-                </a>
-                <a href="#how" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
-                  {t.nav.howItWorks}
-                </a>
-                <a href="#features" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
-                  {t.nav.features}
-                </a>
-                <a href="#demo" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
-                  {t.nav.demo}
-                </a>
-                <a href="#faq" className="px-3.5 py-2 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white hover:bg-white/10 transition-all">
-                  {t.nav.faq}
-                </a>
+                <div className="relative flex items-center gap-1">
+                  {/* Animated sliding pill indicator */}
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      transform: `translateX(${indicatorStyle.left}px)`,
+                      width: `${indicatorStyle.width}px`,
+                      opacity: indicatorStyle.opacity,
+                    }}
+                    className="pointer-events-none absolute top-0 bottom-0 left-0 rounded-xl bg-slate-900/95 border border-[#5EEAD4]/55 shadow-[0_0_20px_rgba(94,234,212,0.24)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  >
+                    <span className="absolute bottom-0 left-2.5 right-2.5 h-[2px] rounded-full bg-gradient-to-r from-[#38BDF8] via-[#5EEAD4] to-[#818CF8] shadow-[0_0_8px_rgba(94,234,212,0.75)]" />
+                  </span>
+                  {[
+                    { id: 'mission', label: t.nav.ourGoal },
+                    { id: 'how', label: t.nav.howItWorks },
+                    { id: 'features', label: t.nav.features },
+                    { id: 'demo', label: t.nav.demo },
+                    { id: 'faq', label: t.nav.faq },
+                  ].map((item) => {
+                    const isActive = activeSection === item.id;
+                    return (
+                      <a
+                        key={item.id}
+                        ref={(el) => {
+                          if (el) navItemRefs.current[item.id] = el;
+                        }}
+                        href={`#${item.id}`}
+                        onClick={() => setActiveSection(item.id)}
+                        className={`relative z-10 px-3.5 py-2 rounded-xl text-[15px] whitespace-nowrap transition-colors duration-200 ${
+                          isActive
+                            ? 'font-semibold text-[#5EEAD4]'
+                            : 'font-medium text-slate-300 hover:text-white hover:bg-white/5'
+                        }`}
+                      >
+                        {item.label}
+                      </a>
+                    );
+                  })}
+                </div>
                 {isAuthenticated && (
                   <Link
                     to="/communicate"
-                    className="px-3.5 py-2 rounded-xl text-[15px] font-semibold text-[#5EEAD4] bg-slate-900 border border-[#5EEAD4]/40 hover:border-[#5EEAD4]/70 transition-all"
+                    className="px-3.5 py-2 rounded-xl text-[15px] font-semibold whitespace-nowrap text-slate-200 bg-slate-900/70 border border-slate-700 hover:text-[#5EEAD4] hover:border-[#5EEAD4]/50 transition-all"
                   >
                     {t.nav.liveCommunicate}
                   </Link>
