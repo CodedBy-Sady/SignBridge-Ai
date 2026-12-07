@@ -160,13 +160,13 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
         </div>
       </div>
 
-      <div className="p-4 sm:p-5 flex-1 flex flex-col gap-4 overflow-y-auto">
-        {/* Big Microphone Action Center */}
-        <div className="p-6 rounded-2xl bg-gradient-to-b from-[#F5F7FF] to-emerald-50/40 border border-[#E1E7FB] flex flex-col items-center justify-center text-center relative overflow-hidden">
+      <div className="p-3.5 sm:p-4 flex-1 flex flex-col gap-3 overflow-y-auto">
+        {/* Microphone Action Center */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-[#F5F7FF] to-emerald-50/40 border border-[#E1E7FB] flex flex-col items-center justify-center text-center relative overflow-hidden">
           {isListening && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span className="w-36 h-36 rounded-full bg-red-500/15 animate-ping" />
-              <span className="w-48 h-48 rounded-full bg-red-500/10 animate-pulse absolute" />
+              <span className="w-28 h-28 rounded-full bg-red-500/15 animate-ping" />
+              <span className="w-40 h-40 rounded-full bg-red-500/10 animate-pulse absolute" />
             </div>
           )}
 
@@ -174,20 +174,20 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
             type="button"
             onClick={handleMicToggle}
             disabled={!isSupported}
-            className={`relative z-10 w-24 h-24 rounded-full flex flex-col items-center justify-center transition-all shadow-xl disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`relative z-10 w-20 h-20 rounded-full flex flex-col items-center justify-center transition-all shadow-lg disabled:opacity-40 disabled:cursor-not-allowed ${
               isListening
                 ? 'bg-red-600 hover:bg-red-500 text-white ring-8 ring-red-100 scale-105'
                 : 'bg-white hover:bg-emerald-50 text-slate-700 border-2 border-slate-300 hover:border-emerald-500 hover:text-emerald-700 active:scale-95'
             }`}
             aria-label={isListening ? t.live.stopMic : t.live.tapSpeak}
           >
-            {isListening ? <Square className="w-8 h-8" /> : <Mic className="w-10 h-10 text-emerald-600" />}
+            {isListening ? <Square className="w-7 h-7" /> : <Mic className="w-8 h-8 text-emerald-600" />}
             <span className="text-[10px] font-extrabold uppercase mt-1 tracking-wider">
               {isListening ? t.live.stopMic : t.live.tapSpeak}
             </span>
           </button>
 
-          <p className="mt-4 text-xs font-semibold text-slate-600 max-w-xs">
+          <p className="mt-2.5 text-xs font-semibold text-slate-600 max-w-xs">
             {isListening
               ? t.live.micHintOn
               : isSupported
@@ -203,9 +203,9 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
           )}
         </div>
 
-        {/* Large Live Speech Transcription Box */}
-        <div className="flex-1 min-h-[220px] p-4 rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-sm flex flex-col justify-between space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        {/* Standard Live Speech Transcription Box */}
+        <div className="p-3.5 rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-sm flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${isListening ? 'bg-red-500 animate-ping' : 'bg-slate-600'}`} />
               {t.live.liveCaptions} ({language === 'bn-BD' ? 'বাংলা' : 'EN'})
@@ -222,15 +222,15 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
             )}
           </div>
 
-          <div className="min-h-[120px] flex-1 overflow-y-auto pr-1 space-y-3">
+          <div className="h-[108px] sm:h-[118px] overflow-y-auto pr-1 space-y-2">
             {hasContent ? (
               <>
                 {completedLines.map((line) => (
                   <div
                     key={line.id}
-                    className="p-3 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-start justify-between gap-3"
+                    className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-start justify-between gap-3"
                   >
-                    <p className="text-base sm:text-lg font-bold text-emerald-300 leading-relaxed">
+                    <p className="text-sm sm:text-base font-bold text-emerald-300 leading-snug">
                       {line.text}
                     </p>
                     <span className="text-[10px] font-mono text-slate-400 shrink-0 mt-0.5">
@@ -240,8 +240,8 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
                 ))}
 
                 {(finalText || interimText) && (
-                  <div className="p-3 rounded-xl bg-slate-800/40 border border-emerald-500/30">
-                    <p className="text-lg sm:text-xl font-extrabold text-white leading-relaxed">
+                  <div className="p-2.5 rounded-xl bg-slate-800/40 border border-emerald-500/30">
+                    <p className="text-base sm:text-lg font-extrabold text-white leading-snug">
                       {finalText}
                       {interimText && (
                         <span className="text-emerald-400/80 font-medium italic ml-1.5">
@@ -253,16 +253,16 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
                 )}
               </>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center py-6">
-                <Sparkles className="w-6 h-6 text-slate-600 mb-2" />
-                <p className="text-sm text-slate-400 italic max-w-sm">
+              <div className="flex flex-col items-center justify-center h-full text-center py-2">
+                <Sparkles className="w-5 h-5 text-slate-600 mb-1.5" />
+                <p className="text-xs sm:text-sm text-slate-400 italic max-w-sm">
                   {t.live.captionsPlaceholder}
                 </p>
               </div>
             )}
           </div>
 
-          <div className="flex items-center justify-between pt-2.5 border-t border-slate-800">
+          <div className="flex items-center justify-between pt-2 border-t border-slate-800">
             <span className="text-[11px] text-slate-400 font-medium">
               {completedLines.length > 0 && `${completedLines.length} line${completedLines.length > 1 ? 's' : ''}`}
             </span>
@@ -271,7 +271,7 @@ export const HearingVoicePanel = ({ onSendMessage }) => {
               type="button"
               onClick={handleSendVoiceMessage}
               disabled={!hasContent}
-              className="py-2.5 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-black text-xs shadow-md transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="py-2 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-slate-950 font-black text-xs shadow-md transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span>{t.live.transmitVoice}</span>
               <Send className="w-3.5 h-3.5" />
