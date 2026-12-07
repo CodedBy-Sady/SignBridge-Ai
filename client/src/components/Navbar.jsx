@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useLanguage } from '../context/LanguageContext';
 import { BrandLogo } from './BrandLogo';
+import OnlineStatusBadge from './OnlineStatusBadge';
 
 export const Navbar = ({ onOpenAuth }) => {
   const { user, isAuthenticated, logout, updateUserRole } = useAuth();
@@ -238,17 +239,31 @@ export const Navbar = ({ onOpenAuth }) => {
                   <span>{user?.role === 'deaf_user' ? t.nav.deafUser : t.nav.hearingUser}</span>
                 </button>
 
-                {user?.avatar_url ? (
-                  <img
-                    src={user.avatar_url}
-                    alt={user?.full_name || 'User avatar'}
-                    className="w-8 h-8 rounded-full border border-white/20 object-cover"
+                <Link
+                  to="/profile"
+                  title="Manage Profile"
+                  aria-label="Manage Profile"
+                  className="relative rounded-full hover:ring-2 hover:ring-[#5EEAD4]/60 transition-all"
+                >
+                  {user?.avatar_url ? (
+                    <img
+                      src={user.avatar_url}
+                      alt={user?.full_name || 'User avatar'}
+                      className="w-8 h-8 rounded-full border border-white/20 object-cover"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full sb-accent-btn flex items-center justify-center font-extrabold text-xs">
+                      {user?.full_name ? user.full_name.charAt(0).toUpperCase() : 'U'}
+                    </div>
+                  )}
+                  <OnlineStatusBadge
+                    isOnline={user?.is_online ?? true}
+                    lastSeenAt={user?.last_seen_at}
+                    isHidden={user?.show_online_status === false}
+                    dotOnly
+                    className="absolute -bottom-0.5 -right-0.5"
                   />
-                ) : (
-                  <div className="w-8 h-8 rounded-full sb-accent-btn flex items-center justify-center font-extrabold text-xs">
-                    {user?.full_name ? user.full_name.charAt(0).toUpperCase() : 'U'}
-                  </div>
-                )}
+                </Link>
 
                 <button
                   type="button"
@@ -342,6 +357,9 @@ export const Navbar = ({ onOpenAuth }) => {
                 </Link>
                 <Link to="/history" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white">
                   {t.nav.sessionHistory}
+                </Link>
+                <Link to="/profile" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white">
+                  {lang === 'bn' ? 'প্রোফাইল সেটিংস' : 'Profile Settings'}
                 </Link>
                 <button
                   type="button"

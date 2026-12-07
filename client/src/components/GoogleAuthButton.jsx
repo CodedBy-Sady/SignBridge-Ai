@@ -65,8 +65,8 @@ export const GoogleAuthButton = ({
       if (onSuccess) {
         await onSuccess({
           demoUser: {
-            email: 'solimansady987@gmail.com',
-            name: 'Soliman Hossen Sady',
+            email: 'user@signbridge.ai',
+            name: 'SignBridge User',
             sub: `google_oauth_${Date.now()}`,
             picture: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120',
           },

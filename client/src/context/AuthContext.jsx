@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authAPI } from '../services/api';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { authAPI, profileAPI } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -26,11 +26,40 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(false);
   }, []);
 
-  const continueAsGuest = (role = 'deaf_user', name = 'Soliman Sady (Demo)', email = 'sady@signbridge.ai') => {
+  // Sync latest profile from server on load & maintain genuine online presence heartbeat
+  useEffect(() => {
+    if (!token || token.startsWith('local-jwt-')) return;
+
+    let cancelled = false;
+    const syncAndBeat = async () => {
+      try {
+        const res = await authAPI.getMe();
+        if (!cancelled && res.data?.user) {
+          setUser(res.data.user);
+          localStorage.setItem('signbridge_user', JSON.stringify(res.data.user));
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    syncAndBeat();
+
+    const intervalId = setInterval(() => {
+      profileAPI.heartbeat().catch(() => {});
+    }, 45000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, [token]);
+
+  const continueAsGuest = (role = 'deaf_user', name = 'Guest User', email = 'guest@signbridge.ai') => {
     const demoUser = {
       id: `local-usr-${Date.now()}`,
-      full_name: name || 'Soliman Sady',
-      email: email || 'sady@signbridge.ai',
+      full_name: name || 'Guest User',
+      email: email || 'guest@signbridge.ai',
       role: role || 'deaf_user',
       is_guest: true,
       created_at: new Date().toISOString()
@@ -107,19 +136,31 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('signbridge_user', JSON.stringify(receivedUser));
       return receivedUser;
     } catch (err) {
-      console.warn('[AuthContext] Google auth backend unreachable, using Google demo profile');
-      const fallbackName = payload?.demo_user?.name || 'Soliman Sady (Google)';
-      const fallbackEmail = payload?.demo_user?.email || 'solimansady987@gmail.com';
+      console.warn('[AuthContext] Google auth backend unreachable, using offline session');
+      const fallbackName = payload?.demo_user?.name || 'SignBridge User';
+      const fallbackEmail = payload?.demo_user?.email || 'user@signbridge.ai';
       return continueAsGuest(role, fallbackName, fallbackEmail);
     }
   };
 
   const logout = () => {
+    if (token && !token.startsWith('local-jwt-')) {
+      profileAPI.setOffline().catch(() => {});
+    }
     setUser(null);
     setToken(null);
     localStorage.removeItem('signbridge_token');
     localStorage.removeItem('signbridge_user');
   };
+
+  const updateUserProfile = useCallback((updatedProfile) => {
+    if (!updatedProfile) return;
+    setUser((prev) => {
+      const merged = { ...(prev || {}), ...updatedProfile };
+      localStorage.setItem('signbridge_user', JSON.stringify(merged));
+      return merged;
+    });
+  }, []);
 
   const updateUserRole = (newRole) => {
     if (!user) return;
@@ -141,6 +182,7 @@ export const AuthProvider = ({ children }) => {
         continueAsGuest,
         logout,
         updateUserRole,
+        updateUserProfile,
       }}
     >
       {children}

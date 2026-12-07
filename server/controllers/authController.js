@@ -139,18 +139,14 @@ export const login = async (req, res, next) => {
     }
 
     const token = signToken(user);
+    await userModel.updatePresence(user.id, true);
+    const safeUser = await userModel.findById(user.id);
 
     return res.json({
       success: true,
       message: 'Login successful.',
       token,
-      user: {
-        id: user.id,
-        full_name: user.full_name,
-        email: user.email,
-        role: user.role,
-        avatar_url: user.avatar_url
-      }
+      user: safeUser
     });
   } catch (error) {
     next(error);
@@ -248,18 +244,14 @@ export const googleAuth = async (req, res, next) => {
     }
 
     const token = signToken(user);
+    await userModel.updatePresence(user.id, true);
+    const safeUser = await userModel.findById(user.id);
 
     return res.json({
       success: true,
       message: 'Authenticated with Google successfully.',
       token,
-      user: {
-        id: user.id,
-        full_name: user.full_name,
-        email: user.email,
-        role: user.role,
-        avatar_url: user.avatar_url || avatar_url
-      }
+      user: safeUser
     });
   } catch (error) {
     next(error);

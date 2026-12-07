@@ -72,4 +72,14 @@ export const aiAPI = {
   synthesizeTTS: (text, lang = 'auto') => api.post('/ai/tts', { text, lang }, { responseType: 'blob', timeout: 10000 }),
 };
 
+export const profileAPI = {
+  getMyProfile: () => api.get('/profile/me'),
+  updateMyProfile: (data) => api.put('/profile/me', data),
+  checkUsername: (username) => api.get('/profile/check-username', { params: { username } }),
+  updatePassword: (data) => api.put('/profile/password', data),
+  heartbeat: () => api.post('/profile/presence/heartbeat'),
+  setOffline: () => api.post('/profile/presence/offline'),
+  getPublicProfile: (identifier) => api.get(`/profile/public/${encodeURIComponent(identifier)}`),
+};
+
 export default api;
