@@ -61,7 +61,11 @@ export const sanitizeUserProfile = (user) => {
     accessibility_settings: parseJsonField(rest.accessibility_settings, {
       highContrast: false,
       fontSize: 'normal',
-      soundEffects: true
+      soundEffects: true,
+      captionsEnabled: true,
+      voiceOutputEnabled: true,
+      themeMode: 'light',
+      notificationsEnabled: true
     }),
     phone_number: rest.phone_number || '',
     country: rest.country || '',
@@ -69,7 +73,9 @@ export const sanitizeUserProfile = (user) => {
     profile_visibility: rest.profile_visibility || 'public',
     show_email: Boolean(rest.show_email),
     show_phone: Boolean(rest.show_phone),
+    show_dob: rest.show_dob === undefined ? true : Boolean(rest.show_dob),
     show_online_status: presence.show_online_status,
+    is_verified: Boolean(rest.is_verified),
     is_online: presence.is_online,
     last_seen_at: presence.last_seen_at,
     created_at: rest.created_at,
@@ -263,7 +269,7 @@ export const userModel = {
         'preferred_language', 'sign_language', 'preferred_communication',
         'accessibility_preference', 'accessibility_settings', 'phone_number',
         'country', 'location', 'profile_visibility', 'show_email',
-        'show_phone', 'show_online_status'
+        'show_phone', 'show_dob', 'show_online_status'
       ];
 
       for (const col of allowedColumns) {
@@ -271,7 +277,7 @@ export const userModel = {
           fields.push(`${col} = ?`);
           if (col === 'accessibility_settings' && typeof updates[col] === 'object') {
             values.push(JSON.stringify(updates[col]));
-          } else if (['show_email', 'show_phone', 'show_online_status'].includes(col)) {
+          } else if (['show_email', 'show_phone', 'show_dob', 'show_online_status'].includes(col)) {
             values.push(updates[col] ? 1 : 0);
           } else {
             values.push(updates[col]);
@@ -306,6 +312,21 @@ export const userModel = {
     if (user) {
       user.password_hash = passwordHash;
       user.updated_at = now;
+      return true;
+    }
+    return false;
+  },
+
+  async deleteById(id) {
+    const { isConnected } = getDbStatus();
+    if (isConnected) {
+      await getPool().query('DELETE FROM users WHERE id = ?', [id]);
+      return true;
+    }
+    const store = getMemoryStore();
+    const idx = store.users.findIndex(u => u.id === id);
+    if (idx !== -1) {
+      store.users.splice(idx, 1);
       return true;
     }
     return false;
