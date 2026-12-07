@@ -359,7 +359,7 @@ export const Navbar = ({ onOpenAuth }) => {
                   {t.nav.sessionHistory}
                 </Link>
                 <Link to="/profile" onClick={() => setMobileMenuOpen(false)} className="block px-3.5 py-2.5 rounded-xl text-[15px] font-medium text-slate-300 hover:text-white">
-                  Profile Settings
+                  {lang === 'bn' ? 'প্রোফাইল সেটিংস' : 'Profile Settings'}
                 </Link>
                 <button
                   type="button"

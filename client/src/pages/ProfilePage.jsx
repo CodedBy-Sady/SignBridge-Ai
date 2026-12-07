@@ -23,25 +23,335 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAccessibility } from '../context/AccessibilityContext';
+import { useLanguage } from '../context/LanguageContext';
 import { profileAPI } from '../services/api';
 import OnlineStatusBadge from '../components/OnlineStatusBadge';
 
-const SECTIONS = [
-  { id: 'personal', label: 'Personal Information', icon: User },
-  { id: 'communication', label: 'Communication Preferences', icon: MessageSquare },
-  { id: 'contact', label: 'Contact Information', icon: Phone },
-  { id: 'security', label: 'Account & Security', icon: Shield },
-  { id: 'accessibility', label: 'Accessibility Settings', icon: Sliders },
-];
+const PROFILE_COPY = {
+  en: {
+    pageTitle: 'Profile Management',
+    pageSubtitle: 'Manage your personal identity, sign & voice preferences, privacy controls, and accessibility settings.',
+    signInRequired: 'Sign In Required',
+    signInPrompt: 'Please sign in to view and manage your SignBridge AI profile, communication preferences, and privacy settings.',
+    signInBtn: 'Sign In to Manage Profile',
+    previewBadge: 'Profile Preview',
+    visibilityBadges: {
+      public: 'Public Profile',
+      connections: 'Connections Only',
+      private: 'Private Profile',
+    },
+    privateNoticeShort: 'Email & phone stay private in public views',
+    loadingProfile: 'Loading your profile...',
+    unsavedChanges: 'You have unsaved changes.',
+    upToDate: 'All changes are up to date.',
+    cancel: 'Cancel',
+    saveChanges: 'Save Changes',
+    saving: 'Saving...',
+    sections: {
+      personal: 'Personal Information',
+      communication: 'Communication Preferences',
+      contact: 'Contact Information',
+      security: 'Account & Security',
+      accessibility: 'Accessibility Settings',
+    },
+    personal: {
+      title: 'Personal Information',
+      subtitle: 'Update your profile photo, display name, unique username, and short bio.',
+      uploadPhoto: 'Upload Photo',
+      remove: 'Remove',
+      pickAvatar: 'Or pick an avatar:',
+      firstName: 'First Name',
+      lastName: 'Last Name',
+      fullNameAuto: 'Full Name (Auto-generated)',
+      username: 'Unique Username',
+      dob: 'Date of Birth',
+      optional: 'Optional',
+      gender: 'Gender',
+      selectGender: 'Select gender',
+      bio: 'Bio',
+      bioHint: 'Optional, max 200 characters',
+      bioPlaceholder: 'Tell others how you prefer to communicate...',
+      firstPlaceholder: 'e.g. Alex',
+      lastPlaceholder: 'e.g. Rivera',
+    },
+    communication: {
+      title: 'Communication Preferences',
+      subtitle: 'Customize your hearing profile, languages, and preferred communication mode anytime.',
+      commType: 'Communication Type',
+      prefLang: 'Preferred Language',
+      signLang: 'Sign Language',
+      signLangNote: 'Only currently supported sign languages are selectable; upcoming ones are marked unavailable.',
+      prefComm: 'Preferred Communication',
+      a11yPref: 'Accessibility Preference',
+    },
+    contact: {
+      title: 'Contact Information',
+      subtitle: 'Manage optional contact details and control what others can see.',
+      privacyTitle: 'Privacy Protected:',
+      privacyBody: 'Your email address and phone number remain private by default and are never exposed in public profiles or search results.',
+      phone: 'Phone Number',
+      optionalPrivate: 'Optional, Private',
+      country: 'Country',
+      selectCountry: 'Select country',
+      location: 'Location / City',
+      locationPlaceholder: 'e.g. Dhaka, Bangladesh',
+      visibility: 'Profile Visibility',
+      visPublic: 'Public — Visible to SignBridge community (excludes private contact info)',
+      visConnections: 'Connections Only — Visible to active conversation partners',
+      visPrivate: 'Private — Hidden from public profile lookups',
+    },
+    security: {
+      title: 'Account & Security',
+      subtitle: 'Manage your online presence privacy, account visibility, and password.',
+      accountEmail: 'Account Email',
+      privateByDefault: 'Private by default',
+      emailHelp: 'Automatically reflects the email you signed in or registered with. Kept private and never shown publicly.',
+      showOnlineTitle: 'Show Online Status',
+      showOnlineDesc: 'Allow others to see when you are online (blue dot) or your last seen time.',
+      changePassword: 'Change Password',
+      currentPassword: 'Current password',
+      newPassword: 'New password (8+ chars)',
+      confirmPassword: 'Confirm new password',
+      updatePassword: 'Update Password',
+      updating: 'Updating...',
+    },
+    accessibility: {
+      title: 'Accessibility Settings',
+      subtitle: 'Personalize display contrast, text scaling, and audio/visual cues. Saved to your account.',
+      primaryOutput: 'Primary Output Preference',
+      highContrast: 'High Contrast Mode',
+      highContrastDesc: 'Increases text and border contrast for clearer readability.',
+      textSize: 'Text Size',
+      textSizeDesc: 'Scale interface and caption typography.',
+      normal: 'Normal (1x)',
+      large: 'Large (1.2x)',
+      xlarge: 'Extra (1.4x)',
+      soundCues: 'Sound Cues',
+      soundCuesDesc: 'Play subtle audio notifications when new messages arrive.',
+    },
+    messages: {
+      usernameRequired: 'Username is required.',
+      usernameInvalid: '3-30 chars: letters, numbers, underscores only.',
+      usernameCurrent: 'Current username.',
+      usernameValid: 'Username format is valid.',
+      usernameChecking: 'Checking availability...',
+      invalidImage: 'Please select a valid image file (PNG, JPG, WebP).',
+      requiredNames: 'First Name and Last Name are required.',
+      invalidUsernameSave: 'Please enter a valid username (3-30 letters, numbers, or underscores).',
+      usernameUnavailable: 'Username is unavailable.',
+      bioTooLong: 'Bio cannot exceed 200 characters.',
+      saveSuccess: 'Your profile changes have been saved.',
+      saveError: 'Failed to save profile changes. Please try again.',
+      passwordMismatch: 'New password and confirmation do not match.',
+      passwordShort: 'New password must be at least 8 characters long.',
+      passwordLiveOnly: 'Password changes require a live server account session.',
+      passwordSuccess: 'Password updated successfully.',
+      passwordError: 'Could not update password.',
+    },
+    options: {
+      commTypes: {
+        Deaf: 'Deaf',
+        'Hard of Hearing': 'Hard of Hearing',
+        Hearing: 'Hearing',
+        'Prefer not to say': 'Prefer not to say',
+      },
+      languages: {
+        Bengali: 'Bengali',
+        English: 'English',
+        Spanish: 'Spanish',
+        Hindi: 'Hindi',
+        Arabic: 'Arabic',
+      },
+      signLanguages: [
+        { value: 'Bangla Sign Language', label: 'Bangla Sign Language (BdSL)', supported: true },
+        { value: 'ASL', label: 'American Sign Language (ASL)', supported: true },
+        { value: 'BSL', label: 'British Sign Language (BSL) — Coming Soon (Unavailable)', supported: false },
+        { value: 'ISL', label: 'Indian Sign Language (ISL) — Coming Soon (Unavailable)', supported: false },
+      ],
+      commModes: {
+        'Sign Language': 'Sign Language',
+        Text: 'Text',
+        Voice: 'Voice',
+        Both: 'Both',
+      },
+      a11yPrefs: {
+        Captions: 'Captions',
+        'Text Display': 'Text Display',
+        'Voice Output': 'Voice Output',
+      },
+      genders: {
+        '': 'Select gender',
+        Male: 'Male',
+        Female: 'Female',
+        'Non-binary': 'Non-binary',
+        'Prefer not to say': 'Prefer not to say',
+      },
+    },
+  },
+  bn: {
+    pageTitle: 'প্রোফাইল ব্যবস্থাপনা',
+    pageSubtitle: 'আপনার ব্যক্তিগত তথ্য, ইশারা ও ভয়েস পছন্দ, গোপনীয়তা এবং অ্যাক্সেসিবিলিটি সেটিংস পরিচালনা করুন।',
+    signInRequired: 'সাইন ইন প্রয়োজন',
+    signInPrompt: 'আপনার SignBridge AI প্রোফাইল, যোগাযোগের পছন্দ এবং গোপনীয়তা সেটিংস দেখতে ও পরিবর্তন করতে অনুগ্রহ করে সাইন ইন করুন।',
+    signInBtn: 'প্রোফাইল পরিচালনা করতে সাইন ইন করুন',
+    previewBadge: 'প্রোফাইল প্রিভিউ',
+    visibilityBadges: {
+      public: 'পাবলিক প্রোফাইল',
+      connections: 'শুধু সংযুক্ত ব্যক্তি',
+      private: 'প্রাইভেট প্রোফাইল',
+    },
+    privateNoticeShort: 'পাবলিক ভিউতে ইমেইল ও ফোন নম্বর গোপন থাকে',
+    loadingProfile: 'আপনার প্রোফাইল লোড হচ্ছে...',
+    unsavedChanges: 'আপনার অসংরক্ষিত পরিবর্তন রয়েছে।',
+    upToDate: 'সব পরিবর্তন সংরক্ষিত আছে।',
+    cancel: 'বাতিল করুন',
+    saveChanges: 'পরিবর্তন সংরক্ষণ করুন',
+    saving: 'সংরক্ষণ হচ্ছে...',
+    sections: {
+      personal: 'ব্যক্তিগত তথ্য',
+      communication: 'যোগাযোগের পছন্দ',
+      contact: 'যোগাযোগের ঠিকানা',
+      security: 'অ্যাকাউন্ট ও নিরাপত্তা',
+      accessibility: 'অ্যাক্সেসিবিলিটি সেটিংস',
+    },
+    personal: {
+      title: 'ব্যক্তিগত তথ্য',
+      subtitle: 'আপনার প্রোফাইল ছবি, নাম, ইউনিক ইউজারনেম এবং সংক্ষিপ্ত বায়ো আপডেট করুন।',
+      uploadPhoto: 'ছবি আপলোড করুন',
+      remove: 'মুছে ফেলুন',
+      pickAvatar: 'অথবা একটি অ্যাভাটার বেছে নিন:',
+      firstName: 'নামের প্রথম অংশ',
+      lastName: 'নামের শেষ অংশ',
+      fullNameAuto: 'পূর্ণ নাম (স্বয়ংক্রিয়ভাবে তৈরি)',
+      username: 'ইউনিক ইউজারনেম',
+      dob: 'জন্ম তারিখ',
+      optional: 'ঐচ্ছিক',
+      gender: 'লিঙ্গ',
+      selectGender: 'লিঙ্গ নির্বাচন করুন',
+      bio: 'বায়ো',
+      bioHint: 'ঐচ্ছিক, সর্বোচ্চ ২০০ অক্ষর',
+      bioPlaceholder: 'আপনি কীভাবে যোগাযোগ করতে পছন্দ করেন তা লিখুন...',
+      firstPlaceholder: 'যেমন: করিম',
+      lastPlaceholder: 'যেমন: আহমেদ',
+    },
+    communication: {
+      title: 'যোগাযোগের পছন্দ',
+      subtitle: 'যেকোনো সময় আপনার শ্রবণ প্রোফাইল, ভাষা এবং যোগাযোগের মাধ্যম পরিবর্তন করুন।',
+      commType: 'যোগাযোগের ধরন',
+      prefLang: 'পছন্দের ভাষা',
+      signLang: 'ইশারা ভাষা',
+      signLangNote: 'শুধুমাত্র বর্তমানে সমর্থিত ইশারা ভাষা নির্বাচনযোগ্য; আসন্ন ভাষাগুলো অনুপলব্ধ হিসেবে চিহ্নিত।',
+      prefComm: 'পছন্দের যোগাযোগ মাধ্যম',
+      a11yPref: 'অ্যাক্সেসিবিলিটি পছন্দ',
+    },
+    contact: {
+      title: 'যোগাযোগের তথ্য',
+      subtitle: 'ঐচ্ছিক যোগাযোগের তথ্য এবং অন্যরা কী দেখতে পাবে তা নিয়ন্ত্রণ করুন।',
+      privacyTitle: 'গোপনীয়তা সুরক্ষিত:',
+      privacyBody: 'আপনার ইমেইল ও ফোন নম্বর ডিফল্টভাবে গোপন থাকে এবং কখনোই পাবলিক প্রোফাইল বা অনুসন্ধানে দেখানো হয় না।',
+      phone: 'ফোন নম্বর',
+      optionalPrivate: 'ঐচ্ছিক, গোপন',
+      country: 'দেশ',
+      selectCountry: 'দেশ নির্বাচন করুন',
+      location: 'অবস্থান / শহর',
+      locationPlaceholder: 'যেমন: ঢাকা, বাংলাদেশ',
+      visibility: 'প্রোফাইল দৃশ্যমানতা',
+      visPublic: 'পাবলিক — SignBridge কমিউনিটির জন্য দৃশ্যমান (ব্যক্তিগত যোগাযোগের তথ্য ছাড়া)',
+      visConnections: 'শুধু সংযুক্ত ব্যক্তি — শুধুমাত্র কথোপকথনের সঙ্গীদের জন্য দৃশ্যমান',
+      visPrivate: 'প্রাইভেট — পাবলিক প্রোফাইল অনুসন্ধান থেকে লুকানো',
+    },
+    security: {
+      title: 'অ্যাকাউন্ট ও নিরাপত্তা',
+      subtitle: 'আপনার অনলাইন স্ট্যাটাসের গোপনীয়তা, অ্যাকাউন্ট এবং পাসওয়ার্ড পরিচালনা করুন।',
+      accountEmail: 'অ্যাকাউন্ট ইমেইল',
+      privateByDefault: 'ডিফল্টভাবে গোপন',
+      emailHelp: 'আপনি যে ইমেইল দিয়ে সাইন ইন বা নিবন্ধন করেছেন তা স্বয়ংক্রিয়ভাবে এখানে দেখায়। এটি গোপন থাকে।',
+      showOnlineTitle: 'অনলাইন স্ট্যাটাস দেখান',
+      showOnlineDesc: 'আপনি অনলাইনে আছেন (নীল বিন্দু) বা সর্বশেষ কখন সক্রিয় ছিলেন তা অন্যদের দেখতে দিন।',
+      changePassword: 'পাসওয়ার্ড পরিবর্তন করুন',
+      currentPassword: 'বর্তমান পাসওয়ার্ড',
+      newPassword: 'নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)',
+      confirmPassword: 'নতুন পাসওয়ার্ড নিশ্চিত করুন',
+      updatePassword: 'পাসওয়ার্ড আপডেট করুন',
+      updating: 'আপডেট হচ্ছে...',
+    },
+    accessibility: {
+      title: 'অ্যাক্সেসিবিলিটি সেটিংস',
+      subtitle: 'ডিসপ্লে কনট্রাস্ট, লেখার আকার এবং সাউন্ড কিউ আপনার অ্যাকাউন্টে সংরক্ষণ করুন।',
+      primaryOutput: 'প্রাথমিক আউটপুট পছন্দ',
+      highContrast: 'হাই কনট্রাস্ট মোড',
+      highContrastDesc: 'স্পষ্টভাবে পড়ার জন্য লেখা ও বর্ডারের কনট্রাস্ট বাড়ায়।',
+      textSize: 'লেখার আকার',
+      textSizeDesc: 'ইন্টারফেস ও ক্যাপশনের ফন্টের আকার পরিবর্তন করুন।',
+      normal: 'সাধারণ (1x)',
+      large: 'বড় (1.2x)',
+      xlarge: 'অতি বড় (1.4x)',
+      soundCues: 'সাউন্ড কিউ',
+      soundCuesDesc: 'নতুন বার্তা এলে মৃদু অডিও নোটিফিকেশন বাজাবে।',
+    },
+    messages: {
+      usernameRequired: 'ইউজারনেম প্রয়োজন।',
+      usernameInvalid: '৩-৩০ অক্ষর: শুধুমাত্র ইংরেজি অক্ষর, সংখ্যা ও আন্ডারস্কোর।',
+      usernameCurrent: 'বর্তমান ইউজারনেম।',
+      usernameValid: 'ইউজারনেম ফরম্যাট সঠিক।',
+      usernameChecking: 'প্রাপ্যতা যাচাই করা হচ্ছে...',
+      invalidImage: 'অনুগ্রহ করে একটি বৈধ ছবির ফাইল নির্বাচন করুন (PNG, JPG, WebP)।',
+      requiredNames: 'নামের প্রথম অংশ ও শেষ অংশ অবশ্যই দিতে হবে।',
+      invalidUsernameSave: 'অনুগ্রহ করে একটি বৈধ ইউজারনেম দিন (৩-৩০ অক্ষর, সংখ্যা বা আন্ডারস্কোর)।',
+      usernameUnavailable: 'এই ইউজারনেমটি ইতিমধ্যে ব্যবহৃত হয়েছে।',
+      bioTooLong: 'বায়ো ২০০ অক্ষরের বেশি হতে পারবে না।',
+      saveSuccess: 'আপনার প্রোফাইল পরিবর্তন সফলভাবে সংরক্ষিত হয়েছে।',
+      saveError: 'প্রোফাইল সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।',
+      passwordMismatch: 'নতুন পাসওয়ার্ড এবং নিশ্চিতকরণ পাসওয়ার্ড মেলেনি।',
+      passwordShort: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।',
+      passwordLiveOnly: 'পাসওয়ার্ড পরিবর্তনের জন্য লাইভ সার্ভার অ্যাকাউন্ট সেশন প্রয়োজন।',
+      passwordSuccess: 'পাসওয়ার্ড সফলভাবে আপডেট হয়েছে।',
+      passwordError: 'পাসওয়ার্ড আপডেট করা যায়নি।',
+    },
+    options: {
+      commTypes: {
+        Deaf: 'বধির (Deaf)',
+        'Hard of Hearing': 'শ্রবণপ্রতিবন্ধী (Hard of Hearing)',
+        Hearing: 'শ্রবণক্ষম (Hearing)',
+        'Prefer not to say': 'বলতে অনিচ্ছুক',
+      },
+      languages: {
+        Bengali: 'বাংলা (Bengali)',
+        English: 'ইংরেজি (English)',
+        Spanish: 'স্প্যানিশ (Spanish)',
+        Hindi: 'হিন্দি (Hindi)',
+        Arabic: 'আরবি (Arabic)',
+      },
+      signLanguages: [
+        { value: 'Bangla Sign Language', label: 'বাংলা ইশারা ভাষা (BdSL)', supported: true },
+        { value: 'ASL', label: 'আমেরিকান ইশারা ভাষা (ASL)', supported: true },
+        { value: 'BSL', label: 'ব্রিটিশ ইশারা ভাষা (BSL) — শীঘ্রই আসছে (অনুপলব্ধ)', supported: false },
+        { value: 'ISL', label: 'ভারতীয় ইশারা ভাষা (ISL) — শীঘ্রই আসছে (অনুপলব্ধ)', supported: false },
+      ],
+      commModes: {
+        'Sign Language': 'ইশারা ভাষা',
+        Text: 'টেক্সট',
+        Voice: 'ভয়েস',
+        Both: 'উভয়ই',
+      },
+      a11yPrefs: {
+        Captions: 'ক্যাপশন',
+        'Text Display': 'টেক্সট ডিসপ্লে',
+        'Voice Output': 'ভয়েস আউটপুট',
+      },
+      genders: {
+        '': 'লিঙ্গ নির্বাচন করুন',
+        Male: 'পুরুষ',
+        Female: 'নারী',
+        'Non-binary': 'নন-বাইনারি',
+        'Prefer not to say': 'বলতে অনিচ্ছুক',
+      },
+    },
+  },
+};
 
 const COMMUNICATION_TYPES = ['Deaf', 'Hard of Hearing', 'Hearing', 'Prefer not to say'];
 const PREFERRED_LANGUAGES = ['Bengali', 'English', 'Spanish', 'Hindi', 'Arabic'];
-const SIGN_LANGUAGES = [
-  { value: 'Bangla Sign Language', label: 'Bangla Sign Language (BdSL)', supported: true },
-  { value: 'ASL', label: 'American Sign Language (ASL)', supported: true },
-  { value: 'BSL', label: 'British Sign Language (BSL) — Coming Soon (Unavailable)', supported: false },
-  { value: 'ISL', label: 'Indian Sign Language (ISL) — Coming Soon (Unavailable)', supported: false },
-];
 const PREFERRED_COMMUNICATIONS = ['Sign Language', 'Text', 'Voice', 'Both'];
 const ACCESSIBILITY_PREFERENCES = ['Captions', 'Text Display', 'Voice Output'];
 const GENDER_OPTIONS = ['', 'Male', 'Female', 'Non-binary', 'Prefer not to say'];
@@ -111,22 +421,30 @@ const buildFormFromUser = (u, a11y) => {
 export const ProfilePage = ({ onOpenAuth }) => {
   const { user, token, isAuthenticated, updateUserProfile } = useAuth();
   const a11y = useAccessibility();
+  const { lang } = useLanguage();
+  const copy = PROFILE_COPY[lang] || PROFILE_COPY.en;
+
+  const sectionsList = [
+    { id: 'personal', label: copy.sections.personal, icon: User },
+    { id: 'communication', label: copy.sections.communication, icon: MessageSquare },
+    { id: 'contact', label: copy.sections.contact, icon: Phone },
+    { id: 'security', label: copy.sections.security, icon: Shield },
+    { id: 'accessibility', label: copy.sections.accessibility, icon: Sliders },
+  ];
 
   const [activeSection, setActiveSection] = useState('personal');
   const [savedSnapshot, setSavedSnapshot] = useState(null);
   const [form, setForm] = useState(() => buildFormFromUser(user, a11y));
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [notification, setNotification] = useState(null); // { type: 'success' | 'error', text: string }
+  const [notification, setNotification] = useState(null);
 
-  // Username availability state
   const [usernameStatus, setUsernameStatus] = useState({
     checking: false,
     available: true,
     message: '',
   });
 
-  // Password form state
   const [passwordForm, setPasswordForm] = useState({
     current_password: '',
     new_password: '',
@@ -137,7 +455,6 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
   const fileInputRef = useRef(null);
 
-  // Load saved profile from backend when authenticated
   useEffect(() => {
     if (!isAuthenticated) {
       setIsLoadingProfile(false);
@@ -178,34 +495,33 @@ export const ProfilePage = ({ onOpenAuth }) => {
     };
   }, [isAuthenticated, token]);
 
-  // Debounced username availability validation
   useEffect(() => {
     if (!isAuthenticated) return;
     const trimmed = (form.username || '').trim().toLowerCase();
 
     if (!trimmed) {
-      setUsernameStatus({ checking: false, available: false, message: 'Username is required.' });
+      setUsernameStatus({ checking: false, available: false, message: copy.messages.usernameRequired });
       return;
     }
     if (!USERNAME_REGEX.test(trimmed)) {
       setUsernameStatus({
         checking: false,
         available: false,
-        message: '3-30 chars: letters, numbers, underscores only.',
+        message: copy.messages.usernameInvalid,
       });
       return;
     }
     if (savedSnapshot && trimmed === (savedSnapshot.username || '').toLowerCase()) {
-      setUsernameStatus({ checking: false, available: true, message: 'Current username.' });
+      setUsernameStatus({ checking: false, available: true, message: copy.messages.usernameCurrent });
       return;
     }
     if (!token || token.startsWith('local-jwt-')) {
-      setUsernameStatus({ checking: false, available: true, message: 'Username format is valid.' });
+      setUsernameStatus({ checking: false, available: true, message: copy.messages.usernameValid });
       return;
     }
 
     let cancelled = false;
-    setUsernameStatus({ checking: true, available: true, message: 'Checking availability...' });
+    setUsernameStatus({ checking: true, available: true, message: copy.messages.usernameChecking });
 
     const timer = setTimeout(async () => {
       try {
@@ -228,7 +544,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [form.username, isAuthenticated, savedSnapshot, token]);
+  }, [form.username, isAuthenticated, savedSnapshot, token, lang]);
 
   const generatedFullName = `${(form.first_name || '').trim()} ${(form.last_name || '').trim()}`.trim() || 'SignBridge User';
 
@@ -256,7 +572,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setNotification({ type: 'error', text: 'Please select a valid image file (PNG, JPG, WebP).' });
+      setNotification({ type: 'error', text: copy.messages.invalidImage });
       return;
     }
 
@@ -297,22 +613,22 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
     if (!firstName || !lastName) {
       setActiveSection('personal');
-      setNotification({ type: 'error', text: 'First Name and Last Name are required.' });
+      setNotification({ type: 'error', text: copy.messages.requiredNames });
       return;
     }
     if (!USERNAME_REGEX.test(username)) {
       setActiveSection('personal');
-      setNotification({ type: 'error', text: 'Please enter a valid username (3-30 letters, numbers, or underscores).' });
+      setNotification({ type: 'error', text: copy.messages.invalidUsernameSave });
       return;
     }
     if (!usernameStatus.available) {
       setActiveSection('personal');
-      setNotification({ type: 'error', text: usernameStatus.message || 'Username is unavailable.' });
+      setNotification({ type: 'error', text: usernameStatus.message || copy.messages.usernameUnavailable });
       return;
     }
     if ((form.bio || '').length > 200) {
       setActiveSection('personal');
-      setNotification({ type: 'error', text: 'Bio cannot exceed 200 characters.' });
+      setNotification({ type: 'error', text: copy.messages.bioTooLong });
       return;
     }
 
@@ -335,7 +651,6 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
       updateUserProfile(updatedProfile);
 
-      // Sync AccessibilityContext immediately
       a11y.setHighContrast(Boolean(updatedProfile.accessibility_settings?.highContrast));
       a11y.setFontSize(updatedProfile.accessibility_settings?.fontSize || 'normal');
       if (typeof updatedProfile.accessibility_settings?.soundEffects === 'boolean' &&
@@ -346,9 +661,9 @@ export const ProfilePage = ({ onOpenAuth }) => {
       const nextSnapshot = buildFormFromUser(updatedProfile, a11y);
       setForm(nextSnapshot);
       setSavedSnapshot(nextSnapshot);
-      setNotification({ type: 'success', text: 'Your profile changes have been saved.' });
+      setNotification({ type: 'success', text: copy.messages.saveSuccess });
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to save profile changes. Please try again.';
+      const msg = err.response?.data?.message || copy.messages.saveError;
       setNotification({ type: 'error', text: msg });
     } finally {
       setIsSaving(false);
@@ -360,15 +675,15 @@ export const ProfilePage = ({ onOpenAuth }) => {
     setPasswordNotice(null);
 
     if (passwordForm.new_password !== passwordForm.confirm_password) {
-      setPasswordNotice({ type: 'error', text: 'New password and confirmation do not match.' });
+      setPasswordNotice({ type: 'error', text: copy.messages.passwordMismatch });
       return;
     }
     if (passwordForm.new_password.length < 8) {
-      setPasswordNotice({ type: 'error', text: 'New password must be at least 8 characters long.' });
+      setPasswordNotice({ type: 'error', text: copy.messages.passwordShort });
       return;
     }
     if (!token || token.startsWith('local-jwt-')) {
-      setPasswordNotice({ type: 'error', text: 'Password changes require a live server account session.' });
+      setPasswordNotice({ type: 'error', text: copy.messages.passwordLiveOnly });
       return;
     }
 
@@ -379,11 +694,11 @@ export const ProfilePage = ({ onOpenAuth }) => {
         new_password: passwordForm.new_password,
       });
       setPasswordForm({ current_password: '', new_password: '', confirm_password: '' });
-      setPasswordNotice({ type: 'success', text: res.data?.message || 'Password updated successfully.' });
+      setPasswordNotice({ type: 'success', text: res.data?.message || copy.messages.passwordSuccess });
     } catch (err) {
       setPasswordNotice({
         type: 'error',
-        text: err.response?.data?.message || 'Could not update password.',
+        text: err.response?.data?.message || copy.messages.passwordError,
       });
     } finally {
       setIsUpdatingPassword(false);
@@ -397,9 +712,9 @@ export const ProfilePage = ({ onOpenAuth }) => {
           <div className="w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-5 border border-brand-100">
             <Lock className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">Sign In Required</h2>
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">{copy.signInRequired}</h2>
           <p className="text-slate-600 text-sm mb-6 leading-relaxed">
-            Please sign in to view and manage your SignBridge AI profile, communication preferences, and privacy settings.
+            {copy.signInPrompt}
           </p>
           <button
             type="button"
@@ -407,7 +722,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
             className="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2"
           >
             <LogIn className="w-4 h-4" />
-            <span>Sign In to Manage Profile</span>
+            <span>{copy.signInBtn}</span>
           </button>
         </div>
       </div>
@@ -421,10 +736,10 @@ export const ProfilePage = ({ onOpenAuth }) => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Profile Management
+              {copy.pageTitle}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
-              Manage your personal identity, sign &amp; voice preferences, privacy controls, and accessibility settings.
+              {copy.pageSubtitle}
             </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -472,7 +787,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
             <div className="bg-white rounded-2xl border border-[#E1E7FB] shadow-sm overflow-hidden">
               <div className="h-20 bg-gradient-to-r from-[#2F55E6] to-[#6B3FE0] relative">
                 <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-white text-[11px] font-bold uppercase tracking-wider">
-                  Profile Preview
+                  {copy.previewBadge}
                 </span>
               </div>
               <div className="px-5 pb-5 -mt-10">
@@ -499,11 +814,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-[#F5F7FF] border border-[#E1E7FB] text-[11px] font-bold text-[#2F55E6]">
-                    {form.profile_visibility === 'public'
-                      ? 'Public Profile'
-                      : form.profile_visibility === 'connections'
-                      ? 'Connections Only'
-                      : 'Private Profile'}
+                    {copy.visibilityBadges[form.profile_visibility] || copy.visibilityBadges.public}
                   </span>
                 </div>
 
@@ -522,13 +833,13 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-bold">
-                    {form.communication_type}
+                    {copy.options.commTypes[form.communication_type] || form.communication_type}
                   </span>
                   <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100 text-[11px] font-bold">
                     {form.sign_language}
                   </span>
                   <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-semibold">
-                    {form.preferred_language} · {form.preferred_communication}
+                    {copy.options.languages[form.preferred_language] || form.preferred_language} · {copy.options.commModes[form.preferred_communication] || form.preferred_communication}
                   </span>
                 </div>
 
@@ -541,7 +852,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                 <div className="mt-3 pt-3 border-t border-slate-100 flex items-center gap-1.5 text-[11px] text-slate-500">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Email &amp; phone stay private in public views</span>
+                  <span>{copy.privateNoticeShort}</span>
                 </div>
               </div>
             </div>
@@ -551,7 +862,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
               aria-label="Profile sections"
               className="bg-white rounded-2xl border border-[#E1E7FB] p-2 shadow-sm flex lg:flex-col gap-1 overflow-x-auto"
             >
-              {SECTIONS.map((section) => {
+              {sectionsList.map((section) => {
                 const Icon = section.icon;
                 const isActive = activeSection === section.id;
                 return (
@@ -582,7 +893,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
               {isLoadingProfile ? (
                 <div className="p-12 flex flex-col items-center justify-center text-slate-500 gap-3">
                   <Loader2 className="w-7 h-7 animate-spin text-[#2F55E6]" />
-                  <span className="text-sm font-medium">Loading your profile...</span>
+                  <span className="text-sm font-medium">{copy.loadingProfile}</span>
                 </div>
               ) : (
                 <div className="p-5 sm:p-7 space-y-6">
@@ -590,9 +901,9 @@ export const ProfilePage = ({ onOpenAuth }) => {
                   {activeSection === 'personal' && (
                     <div className="space-y-5">
                       <div className="border-b border-slate-100 pb-3">
-                        <h2 className="text-lg font-extrabold text-slate-900">Personal Information</h2>
+                        <h2 className="text-lg font-extrabold text-slate-900">{copy.personal.title}</h2>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Update your profile photo, display name, unique username, and short bio.
+                          {copy.personal.subtitle}
                         </p>
                       </div>
 
@@ -625,7 +936,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                               className="px-3.5 py-2 rounded-xl bg-[#2F55E6] hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
                             >
                               <Camera className="w-3.5 h-3.5" />
-                              <span>Upload Photo</span>
+                              <span>{copy.personal.uploadPhoto}</span>
                             </button>
                             {form.avatar_url && (
                               <button
@@ -634,12 +945,12 @@ export const ProfilePage = ({ onOpenAuth }) => {
                                 className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold flex items-center gap-1 transition-colors"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                                <span>Remove</span>
+                                <span>{copy.personal.remove}</span>
                               </button>
                             )}
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-semibold text-slate-500">Or pick an avatar:</span>
+                            <span className="text-[11px] font-semibold text-slate-500">{copy.personal.pickAvatar}</span>
                             <div className="flex items-center gap-1.5">
                               {PRESET_AVATARS.map((url, idx) => (
                                 <button
@@ -663,7 +974,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="first_name" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            First Name <span className="text-rose-500">*</span>
+                            {copy.personal.firstName} <span className="text-rose-500">*</span>
                           </label>
                           <input
                             id="first_name"
@@ -671,13 +982,13 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             required
                             value={form.first_name}
                             onChange={(e) => updateField('first_name', e.target.value)}
-                            placeholder="e.g. Alex"
+                            placeholder={copy.personal.firstPlaceholder}
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                           />
                         </div>
                         <div>
                           <label htmlFor="last_name" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Last Name <span className="text-rose-500">*</span>
+                            {copy.personal.lastName} <span className="text-rose-500">*</span>
                           </label>
                           <input
                             id="last_name"
@@ -685,7 +996,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             required
                             value={form.last_name}
                             onChange={(e) => updateField('last_name', e.target.value)}
-                            placeholder="e.g. Rivera"
+                            placeholder={copy.personal.lastPlaceholder}
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                           />
                         </div>
@@ -695,7 +1006,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Full Name (Auto-generated)
+                            {copy.personal.fullNameAuto}
                           </label>
                           <input
                             type="text"
@@ -707,7 +1018,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                         <div>
                           <label htmlFor="username" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Unique Username <span className="text-rose-500">*</span>
+                            {copy.personal.username} <span className="text-rose-500">*</span>
                           </label>
                           <div className="relative">
                             <span className="absolute left-3.5 top-2.5 text-sm font-bold text-slate-400">@</span>
@@ -748,7 +1059,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="date_of_birth" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Date of Birth <span className="text-slate-400 font-normal">(Optional)</span>
+                            {copy.personal.dob} <span className="text-slate-400 font-normal">({copy.personal.optional})</span>
                           </label>
                           <input
                             id="date_of_birth"
@@ -760,7 +1071,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                         </div>
                         <div>
                           <label htmlFor="gender" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Gender <span className="text-slate-400 font-normal">(Optional)</span>
+                            {copy.personal.gender} <span className="text-slate-400 font-normal">({copy.personal.optional})</span>
                           </label>
                           <select
                             id="gender"
@@ -770,7 +1081,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                           >
                             {GENDER_OPTIONS.map((g) => (
                               <option key={g || 'empty'} value={g}>
-                                {g || 'Select gender'}
+                                {copy.options.genders[g] || g || copy.personal.selectGender}
                               </option>
                             ))}
                           </select>
@@ -781,7 +1092,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
                           <label htmlFor="bio" className="block text-xs font-bold text-slate-700">
-                            Bio <span className="text-slate-400 font-normal">(Optional, max 200 characters)</span>
+                            {copy.personal.bio} <span className="text-slate-400 font-normal">({copy.personal.bioHint})</span>
                           </label>
                           <span
                             className={`text-[11px] font-bold ${
@@ -797,7 +1108,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                           maxLength={200}
                           value={form.bio}
                           onChange={(e) => updateField('bio', e.target.value)}
-                          placeholder="Tell others how you prefer to communicate..."
+                          placeholder={copy.personal.bioPlaceholder}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none resize-none"
                         />
                       </div>
@@ -808,16 +1119,16 @@ export const ProfilePage = ({ onOpenAuth }) => {
                   {activeSection === 'communication' && (
                     <div className="space-y-5">
                       <div className="border-b border-slate-100 pb-3">
-                        <h2 className="text-lg font-extrabold text-slate-900">Communication Preferences</h2>
+                        <h2 className="text-lg font-extrabold text-slate-900">{copy.communication.title}</h2>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Customize your hearing profile, languages, and preferred communication mode anytime.
+                          {copy.communication.subtitle}
                         </p>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="communication_type" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Communication Type
+                            {copy.communication.commType}
                           </label>
                           <select
                             id="communication_type"
@@ -826,14 +1137,16 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                           >
                             {COMMUNICATION_TYPES.map((item) => (
-                              <option key={item} value={item}>{item}</option>
+                              <option key={item} value={item}>
+                                {copy.options.commTypes[item] || item}
+                              </option>
                             ))}
                           </select>
                         </div>
 
                         <div>
                           <label htmlFor="preferred_language" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Preferred Language
+                            {copy.communication.prefLang}
                           </label>
                           <select
                             id="preferred_language"
@@ -842,7 +1155,9 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                           >
                             {PREFERRED_LANGUAGES.map((langOpt) => (
-                              <option key={langOpt} value={langOpt}>{langOpt}</option>
+                              <option key={langOpt} value={langOpt}>
+                                {copy.options.languages[langOpt] || langOpt}
+                              </option>
                             ))}
                           </select>
                         </div>
@@ -851,7 +1166,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="sign_language" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Sign Language
+                            {copy.communication.signLang}
                           </label>
                           <select
                             id="sign_language"
@@ -859,20 +1174,20 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             onChange={(e) => updateField('sign_language', e.target.value)}
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                           >
-                            {SIGN_LANGUAGES.map((sl) => (
+                            {copy.options.signLanguages.map((sl) => (
                               <option key={sl.value} value={sl.value} disabled={!sl.supported}>
                                 {sl.label}
                               </option>
                             ))}
                           </select>
                           <p className="mt-1 text-[11px] text-slate-500">
-                            Only currently supported sign languages are selectable; upcoming ones are marked unavailable.
+                            {copy.communication.signLangNote}
                           </p>
                         </div>
 
                         <div>
                           <label htmlFor="preferred_communication" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Preferred Communication
+                            {copy.communication.prefComm}
                           </label>
                           <select
                             id="preferred_communication"
@@ -881,7 +1196,9 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                           >
                             {PREFERRED_COMMUNICATIONS.map((mode) => (
-                              <option key={mode} value={mode}>{mode}</option>
+                              <option key={mode} value={mode}>
+                                {copy.options.commModes[mode] || mode}
+                              </option>
                             ))}
                           </select>
                         </div>
@@ -889,7 +1206,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-2">
-                          Accessibility Preference
+                          {copy.communication.a11yPref}
                         </label>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           {ACCESSIBILITY_PREFERENCES.map((pref) => {
@@ -906,7 +1223,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                                 }`}
                               >
                                 <Sparkles className="w-3.5 h-3.5" />
-                                <span>{pref}</span>
+                                <span>{copy.options.a11yPrefs[pref] || pref}</span>
                               </button>
                             );
                           })}
@@ -919,23 +1236,23 @@ export const ProfilePage = ({ onOpenAuth }) => {
                   {activeSection === 'contact' && (
                     <div className="space-y-5">
                       <div className="border-b border-slate-100 pb-3">
-                        <h2 className="text-lg font-extrabold text-slate-900">Contact Information</h2>
+                        <h2 className="text-lg font-extrabold text-slate-900">{copy.contact.title}</h2>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Manage optional contact details and control what others can see.
+                          {copy.contact.subtitle}
                         </p>
                       </div>
 
                       <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 flex items-start gap-2.5 text-xs text-blue-900">
                         <Lock className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                         <span>
-                          <strong>Privacy Protected:</strong> Your email address and phone number remain private by default and are never exposed in public profiles or search results.
+                          <strong>{copy.contact.privacyTitle}</strong> {copy.contact.privacyBody}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                           <label htmlFor="phone_number" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Phone Number <span className="text-slate-400 font-normal">(Optional, Private)</span>
+                            {copy.contact.phone} <span className="text-slate-400 font-normal">({copy.contact.optionalPrivate})</span>
                           </label>
                           <input
                             id="phone_number"
@@ -949,7 +1266,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                         <div>
                           <label htmlFor="country" className="block text-xs font-bold text-slate-700 mb-1.5">
-                            Country
+                            {copy.contact.country}
                           </label>
                           <div className="relative">
                             <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -961,7 +1278,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             >
                               {COUNTRIES.map((c) => (
                                 <option key={c || 'empty'} value={c}>
-                                  {c || 'Select country'}
+                                  {c || copy.contact.selectCountry}
                                 </option>
                               ))}
                             </select>
@@ -971,7 +1288,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                       <div>
                         <label htmlFor="location" className="block text-xs font-bold text-slate-700 mb-1.5">
-                          Location / City <span className="text-slate-400 font-normal">(Optional)</span>
+                          {copy.contact.location} <span className="text-slate-400 font-normal">({copy.personal.optional})</span>
                         </label>
                         <div className="relative">
                           <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
@@ -980,7 +1297,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             type="text"
                             value={form.location}
                             onChange={(e) => updateField('location', e.target.value)}
-                            placeholder="e.g. Dhaka, Bangladesh"
+                            placeholder={copy.contact.locationPlaceholder}
                             className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                           />
                         </div>
@@ -988,7 +1305,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                       <div>
                         <label htmlFor="profile_visibility" className="block text-xs font-bold text-slate-700 mb-1.5">
-                          Profile Visibility
+                          {copy.contact.visibility}
                         </label>
                         <select
                           id="profile_visibility"
@@ -996,9 +1313,9 @@ export const ProfilePage = ({ onOpenAuth }) => {
                           onChange={(e) => updateField('profile_visibility', e.target.value)}
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                         >
-                          <option value="public">Public — Visible to SignBridge community (excludes private contact info)</option>
-                          <option value="connections">Connections Only — Visible to active conversation partners</option>
-                          <option value="private">Private — Hidden from public profile lookups</option>
+                          <option value="public">{copy.contact.visPublic}</option>
+                          <option value="connections">{copy.contact.visConnections}</option>
+                          <option value="private">{copy.contact.visPrivate}</option>
                         </select>
                       </div>
                     </div>
@@ -1008,21 +1325,21 @@ export const ProfilePage = ({ onOpenAuth }) => {
                   {activeSection === 'security' && (
                     <div className="space-y-6">
                       <div className="border-b border-slate-100 pb-3">
-                        <h2 className="text-lg font-extrabold text-slate-900">Account &amp; Security</h2>
+                        <h2 className="text-lg font-extrabold text-slate-900">{copy.security.title}</h2>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Manage your online presence privacy, account visibility, and password.
+                          {copy.security.subtitle}
                         </p>
                       </div>
 
-                      {/* Account Email (Private by default, tied to signed-in user) */}
+                      {/* Account Email */}
                       <div className="p-4 rounded-2xl bg-[#F5F7FF] border border-[#E1E7FB] space-y-2.5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <label htmlFor="account_email" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                            Account Email
+                            {copy.security.accountEmail}
                           </label>
                           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-600 self-start sm:self-auto">
                             <Lock className="w-3 h-3 text-slate-400" />
-                            Private by default
+                            {copy.security.privateByDefault}
                           </span>
                         </div>
                         <input
@@ -1034,7 +1351,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
                         />
                         <p className="text-[11px] text-slate-500">
-                          Automatically reflects the email you signed in or registered with. Kept private and never shown publicly.
+                          {copy.security.emailHelp}
                         </p>
                       </div>
 
@@ -1047,10 +1364,10 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             ) : (
                               <EyeOff className="w-4 h-4 text-slate-400" />
                             )}
-                            <span className="text-sm font-bold text-slate-900">Show Online Status</span>
+                            <span className="text-sm font-bold text-slate-900">{copy.security.showOnlineTitle}</span>
                           </div>
                           <p className="text-xs text-slate-500">
-                            Allow others to see when you are online (blue dot) or your last seen time.
+                            {copy.security.showOnlineDesc}
                           </p>
                         </div>
                         <button
@@ -1074,7 +1391,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                       <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 space-y-4">
                         <div className="flex items-center gap-2">
                           <KeyRound className="w-4 h-4 text-[#2F55E6]" />
-                          <h3 className="text-sm font-extrabold text-slate-900">Change Password</h3>
+                          <h3 className="text-sm font-extrabold text-slate-900">{copy.security.changePassword}</h3>
                         </div>
 
                         {passwordNotice && (
@@ -1095,7 +1412,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                               type="password"
                               value={passwordForm.current_password}
                               onChange={(e) => setPasswordForm((p) => ({ ...p, current_password: e.target.value }))}
-                              placeholder="Current password"
+                              placeholder={copy.security.currentPassword}
                               className="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-[#2F55E6]"
                             />
                           )}
@@ -1103,14 +1420,14 @@ export const ProfilePage = ({ onOpenAuth }) => {
                             type="password"
                             value={passwordForm.new_password}
                             onChange={(e) => setPasswordForm((p) => ({ ...p, new_password: e.target.value }))}
-                            placeholder="New password (8+ chars)"
+                            placeholder={copy.security.newPassword}
                             className="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-[#2F55E6]"
                           />
                           <input
                             type="password"
                             value={passwordForm.confirm_password}
                             onChange={(e) => setPasswordForm((p) => ({ ...p, confirm_password: e.target.value }))}
-                            placeholder="Confirm new password"
+                            placeholder={copy.security.confirmPassword}
                             className="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm outline-none focus:border-[#2F55E6]"
                           />
                         </div>
@@ -1121,7 +1438,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                           disabled={isUpdatingPassword || !passwordForm.new_password}
                           className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold disabled:opacity-40 transition-colors"
                         >
-                          {isUpdatingPassword ? 'Updating...' : 'Update Password'}
+                          {isUpdatingPassword ? copy.security.updating : copy.security.updatePassword}
                         </button>
                       </div>
                     </div>
@@ -1131,15 +1448,15 @@ export const ProfilePage = ({ onOpenAuth }) => {
                   {activeSection === 'accessibility' && (
                     <div className="space-y-5">
                       <div className="border-b border-slate-100 pb-3">
-                        <h2 className="text-lg font-extrabold text-slate-900">Accessibility Settings</h2>
+                        <h2 className="text-lg font-extrabold text-slate-900">{copy.accessibility.title}</h2>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          Personalize display contrast, text scaling, and audio/visual cues. Saved to your account.
+                          {copy.accessibility.subtitle}
                         </p>
                       </div>
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-2">
-                          Primary Output Preference
+                          {copy.accessibility.primaryOutput}
                         </label>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           {ACCESSIBILITY_PREFERENCES.map((pref) => (
@@ -1153,7 +1470,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                                   : 'bg-[#F5F7FF] text-slate-700 border-[#E1E7FB] hover:border-[#2F55E6]/50'
                               }`}
                             >
-                              {pref}
+                              {copy.options.a11yPrefs[pref] || pref}
                             </button>
                           ))}
                         </div>
@@ -1162,8 +1479,8 @@ export const ProfilePage = ({ onOpenAuth }) => {
                       <div className="space-y-3">
                         <div className="p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-4">
                           <div>
-                            <p className="text-sm font-bold text-slate-900">High Contrast Mode</p>
-                            <p className="text-xs text-slate-500">Increases text and border contrast for clearer readability.</p>
+                            <p className="text-sm font-bold text-slate-900">{copy.accessibility.highContrast}</p>
+                            <p className="text-xs text-slate-500">{copy.accessibility.highContrastDesc}</p>
                           </div>
                           <button
                             type="button"
@@ -1184,14 +1501,14 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                         <div className="p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
-                            <p className="text-sm font-bold text-slate-900">Text Size</p>
-                            <p className="text-xs text-slate-500">Scale interface and caption typography.</p>
+                            <p className="text-sm font-bold text-slate-900">{copy.accessibility.textSize}</p>
+                            <p className="text-xs text-slate-500">{copy.accessibility.textSizeDesc}</p>
                           </div>
                           <div className="flex items-center gap-1.5">
                             {[
-                              { id: 'normal', label: 'Normal (1x)' },
-                              { id: 'large', label: 'Large (1.2x)' },
-                              { id: 'xlarge', label: 'Extra (1.4x)' },
+                              { id: 'normal', label: copy.accessibility.normal },
+                              { id: 'large', label: copy.accessibility.large },
+                              { id: 'xlarge', label: copy.accessibility.xlarge },
                             ].map((opt) => (
                               <button
                                 key={opt.id}
@@ -1211,8 +1528,8 @@ export const ProfilePage = ({ onOpenAuth }) => {
 
                         <div className="p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-4">
                           <div>
-                            <p className="text-sm font-bold text-slate-900">Sound Cues</p>
-                            <p className="text-xs text-slate-500">Play subtle audio notifications when new messages arrive.</p>
+                            <p className="text-sm font-bold text-slate-900">{copy.accessibility.soundCues}</p>
+                            <p className="text-xs text-slate-500">{copy.accessibility.soundCuesDesc}</p>
                           </div>
                           <button
                             type="button"
@@ -1239,7 +1556,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
               {/* Footer Action Bar: Save Changes & Cancel */}
               <div className="px-5 sm:px-7 py-4 bg-[#F5F7FF] border-t border-[#E1E7FB] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 <span className="text-xs text-slate-500 font-medium">
-                  {isDirty ? 'You have unsaved changes.' : 'All changes are up to date.'}
+                  {isDirty ? copy.unsavedChanges : copy.upToDate}
                 </span>
                 <div className="flex items-center gap-2.5">
                   <button
@@ -1248,7 +1565,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                     disabled={!isDirty || isSaving}
                     className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold disabled:opacity-40 transition-colors"
                   >
-                    Cancel
+                    {copy.cancel}
                   </button>
                   <button
                     type="submit"
@@ -1256,7 +1573,7 @@ export const ProfilePage = ({ onOpenAuth }) => {
                     className="px-5 py-2.5 rounded-xl bg-[#2F55E6] hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold shadow-sm disabled:opacity-50 transition-all flex items-center gap-2"
                   >
                     {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>
+                    <span>{isSaving ? copy.saving : copy.saveChanges}</span>
                   </button>
                 </div>
               </div>
