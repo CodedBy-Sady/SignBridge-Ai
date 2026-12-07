@@ -142,7 +142,10 @@ export const useTextToSpeech = ({ defaultRate = 1.0, defaultPitch = 1.0, default
 
   const speak = useCallback(
     async (text, onEnd) => {
-      const cleanText = String(text || '').trim();
+      const cleanText = String(text || '')
+        .normalize('NFC')
+        .replace(/^[“"']+|[”"']+$/g, '')
+        .trim();
       if (!isSupported || !cleanText) return;
 
       stop();
