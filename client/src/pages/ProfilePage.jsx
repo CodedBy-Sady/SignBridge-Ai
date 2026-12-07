@@ -83,6 +83,7 @@ const buildFormFromUser = (u, a11y) => {
     first_name: derivedFirst,
     last_name: derivedLast,
     username: fallbackUsername,
+    email: u?.email || '',
     avatar_url: u?.avatar_url || '',
     date_of_birth: u?.date_of_birth || '',
     gender: u?.gender || '',
@@ -1013,16 +1014,28 @@ export const ProfilePage = ({ onOpenAuth }) => {
                         </p>
                       </div>
 
-                      {/* Account Email (Private) */}
-                      <div className="p-4 rounded-2xl bg-[#F5F7FF] border border-[#E1E7FB] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Account Email</span>
-                          <p className="text-sm font-bold text-slate-900 mt-0.5">{user?.email}</p>
+                      {/* Account Email (Private by default, tied to signed-in user) */}
+                      <div className="p-4 rounded-2xl bg-[#F5F7FF] border border-[#E1E7FB] space-y-2.5">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <label htmlFor="account_email" className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                            Account Email
+                          </label>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-600 self-start sm:self-auto">
+                            <Lock className="w-3 h-3 text-slate-400" />
+                            Private by default
+                          </span>
                         </div>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-600 self-start sm:self-auto">
-                          <Lock className="w-3 h-3 text-slate-400" />
-                          Private by default
-                        </span>
+                        <input
+                          id="account_email"
+                          type="email"
+                          value={form.email}
+                          onChange={(e) => updateField('email', e.target.value)}
+                          placeholder="your.email@gmail.com"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:border-[#2F55E6] focus:ring-2 focus:ring-blue-100 outline-none"
+                        />
+                        <p className="text-[11px] text-slate-500">
+                          Automatically reflects the email you signed in or registered with. Kept private and never shown publicly.
+                        </p>
                       </div>
 
                       {/* Online Status Privacy Toggle */}

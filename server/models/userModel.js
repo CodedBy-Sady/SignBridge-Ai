@@ -258,7 +258,7 @@ export const userModel = {
       const fields = [];
       const values = [];
       const allowedColumns = [
-        'first_name', 'last_name', 'full_name', 'username', 'avatar_url',
+        'first_name', 'last_name', 'full_name', 'username', 'email', 'avatar_url',
         'date_of_birth', 'gender', 'bio', 'communication_type',
         'preferred_language', 'sign_language', 'preferred_communication',
         'accessibility_preference', 'accessibility_settings', 'phone_number',

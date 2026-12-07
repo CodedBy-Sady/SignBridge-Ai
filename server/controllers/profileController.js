@@ -91,6 +91,27 @@ export const updateMyProfile = async (req, res, next) => {
       });
     }
 
+    let email = req.user.email;
+    if (body.email !== undefined && String(body.email).trim() !== '') {
+      const normalizedEmail = String(body.email).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please provide a valid email address.'
+        });
+      }
+      if (normalizedEmail !== String(req.user.email || '').toLowerCase()) {
+        const existingEmail = await userModel.findByEmail(normalizedEmail);
+        if (existingEmail && existingEmail.id !== req.user.id) {
+          return res.status(409).json({
+            success: false,
+            message: 'An account with this email address already exists.'
+          });
+        }
+      }
+      email = normalizedEmail;
+    }
+
     const bio = sanitizeText(body.bio, 200);
     if (String(body.bio || '').trim().length > 200) {
       return res.status(400).json({
@@ -185,6 +206,7 @@ export const updateMyProfile = async (req, res, next) => {
       last_name,
       full_name,
       username: username.toLowerCase(),
+      email,
       avatar_url,
       date_of_birth,
       gender,
