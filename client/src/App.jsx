@@ -11,6 +11,7 @@ import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import CommunicatePage from './pages/CommunicatePage';
 import SessionHistoryPage from './pages/SessionHistoryPage';
+import ProfilePage from './pages/ProfilePage';
 import NotFoundPage from './pages/NotFoundPage';
 
 function ScrollToTop() {
@@ -57,6 +58,7 @@ export function App() {
                     <Route path="/register" element={<AuthPage initialMode="register" />} />
                     <Route path="/communicate" element={<CommunicatePage onOpenAuth={handleOpenAuth} />} />
                     <Route path="/history" element={<SessionHistoryPage onOpenAuth={handleOpenAuth} />} />
+                    <Route path="/profile" element={<ProfilePage onOpenAuth={handleOpenAuth} />} />
                     <Route path="*" element={<NotFoundPage />} />
                   </Routes>
                 </div>

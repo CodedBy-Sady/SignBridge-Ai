@@ -24,6 +24,10 @@ export const authMiddleware = async (req, res, next) => {
       });
     }
 
+    if (!req.originalUrl.includes('/presence/offline')) {
+      await userModel.updatePresence(user.id, true);
+    }
+
     req.user = user;
     next();
   } catch (error) {

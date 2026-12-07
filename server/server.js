@@ -6,6 +6,7 @@ import { initializeDatabase, getDbStatus } from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import sessionRoutes from './routes/sessionRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
+import profileRoutes from './routes/profileRoutes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 dotenv.config();
@@ -41,6 +42,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/sessions', sessionRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/profile', profileRoutes);
 
 // 404 Route Catch-All
 app.use('*', (req, res) => {
