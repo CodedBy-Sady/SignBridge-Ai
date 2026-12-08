@@ -176,14 +176,18 @@ def classify_geometric(raw_centered: np.ndarray, is_bdsl: bool) -> Optional[Dict
     thumb_upward = pts[4][1] < pts[0][1] - palm_size * 0.25
     thumb_downward = pts[4][1] > pts[0][1] + palm_size * 0.18
     palm_horizontal = abs(pts[12][0]) > abs(pts[12][1]) * 1.18
+    palm_downward = pts[12][1] > palm_size * 0.45 and abs(pts[12][1]) > abs(pts[12][0]) * 1.15
     index_horizontal = abs(pts[8][0] - pts[5][0]) > abs(pts[8][1] - pts[5][1]) * 1.18
+    index_downward = (pts[8][1] - pts[5][1]) > palm_size * 0.22 and abs(pts[8][1] - pts[5][1]) > abs(pts[8][0] - pts[5][0]) * 1.15
 
     # 1. All 5 fingers open
     if thumb_ext and index_ext and middle_ext and ring_ext and pinky_ext:
         return {"gesture": "বাবা" if is_bdsl else "HELLO", "confidence": 0.95}
 
-    # 2. 4 fingers straight, thumb tucked (horizontal -> ভালো, upright -> মা / THANK YOU)
+    # 2. 4 fingers straight, thumb tucked (down -> অসুস্থ, horizontal -> ভালো, upright -> মা / THANK YOU)
     if not thumb_ext and index_ext and middle_ext and ring_ext and pinky_ext:
+        if is_bdsl and palm_downward:
+            return {"gesture": "অসুস্থ", "confidence": 0.93}
         if is_bdsl and palm_horizontal:
             return {"gesture": "ভালো", "confidence": 0.93}
         return {"gesture": "মা" if is_bdsl else "THANK YOU", "confidence": 0.94}
@@ -237,8 +241,10 @@ def classify_geometric(raw_centered: np.ndarray, is_bdsl: bool) -> Optional[Dict
     if not thumb_ext and not index_ext and not middle_ext and not ring_ext and pinky_ext:
         return {"gesture": "বিস্কুট" if is_bdsl else "RESTROOM", "confidence": 0.91}
 
-    # 13. Index Only Extended (horizontal -> তুমি, upright -> ভাই / WHERE)
+    # 13. Index Only Extended (down -> লাগবে, horizontal -> তুমি, upright -> ভাই / WHERE)
     if not thumb_ext and index_ext and not middle_ext and not ring_ext and not pinky_ext:
+        if is_bdsl and index_downward:
+            return {"gesture": "লাগবে", "confidence": 0.93}
         if is_bdsl and index_horizontal:
             return {"gesture": "তুমি", "confidence": 0.93}
         return {"gesture": "ভাই" if is_bdsl else "WHERE", "confidence": 0.92}
