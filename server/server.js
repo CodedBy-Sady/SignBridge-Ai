@@ -8,6 +8,7 @@ import sessionRoutes from './routes/sessionRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import profileRoutes from './routes/profileRoutes.js';
 import phraseRoutes from './routes/phraseRoutes.js';
+import analyticsRoutes from './routes/analyticsRoutes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 dotenv.config();
@@ -45,6 +46,7 @@ app.use('/api/sessions', sessionRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/phrases', phraseRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 // 404 Route Catch-All
 app.use('*', (req, res) => {
