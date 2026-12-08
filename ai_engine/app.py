@@ -216,9 +216,9 @@ def classify_geometric(raw_centered: np.ndarray, is_bdsl: bool) -> Optional[Dict
     if is_bdsl and thumb_ext and index_ext and middle_ext and not ring_ext and not pinky_ext and thumb_index_ratio >= 0.45:
         return {"gesture": "আমি", "confidence": 0.93}
 
-    # 8. L-shape (Thumb + Index extended wide)
-    if thumb_ext and index_ext and not middle_ext and not ring_ext and not pinky_ext and thumb_index_ratio > 0.65:
-        return {"gesture": "ক্যাপসুল" if is_bdsl else "PLEASE", "confidence": 0.92}
+    # 8. L-shape (Thumb + Index extended wide) -> ASL PLEASE only
+    if not is_bdsl and thumb_ext and index_ext and not middle_ext and not ring_ext and not pinky_ext and thumb_index_ratio > 0.65:
+        return {"gesture": "PLEASE", "confidence": 0.92}
 
     # 9. Peace / V-sign (horizontal -> কোথায়, upright -> বোন / PEACE)
     if not thumb_ext and index_ext and middle_ext and not ring_ext and not pinky_ext and index_middle_ratio > 0.28:
@@ -242,7 +242,7 @@ def classify_geometric(raw_centered: np.ndarray, is_bdsl: bool) -> Optional[Dict
         return {"gesture": "বিস্কুট" if is_bdsl else "RESTROOM", "confidence": 0.91}
 
     # 13. Index Only Extended (down -> লাগবে, horizontal -> তুমি, upright -> ভাই / WHERE)
-    if not thumb_ext and index_ext and not middle_ext and not ring_ext and not pinky_ext:
+    if (is_bdsl or not thumb_ext) and index_ext and not middle_ext and not ring_ext and not pinky_ext:
         if is_bdsl and index_downward:
             return {"gesture": "লাগবে", "confidence": 0.93}
         if is_bdsl and index_horizontal:

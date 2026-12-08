@@ -74,8 +74,8 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
   if (thumbExt && indexExt && middleExt && !ringExt && !pinkyExt && thumbIndexRatio >= 0.45 && isBdSL) {
     return { gesture: 'আমি', confidence: 0.93 };
   }
-  if (thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt && thumbIndexRatio > 0.65) {
-    return { gesture: isBdSL ? 'ক্যাপসুল' : 'PLEASE', confidence: 0.92 };
+  if (!isBdSL && thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt && thumbIndexRatio > 0.65) {
+    return { gesture: 'PLEASE', confidence: 0.92 };
   }
   if (!thumbExt && indexExt && middleExt && !ringExt && !pinkyExt && indexMiddleRatio > 0.28) {
     if (isBdSL && palmHorizontal) {
@@ -97,7 +97,7 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
   if (!thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
     return { gesture: isBdSL ? 'বিস্কুট' : 'RESTROOM', confidence: 0.91 };
   }
-  if (!thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt) {
+  if ((isBdSL || !thumbExt) && indexExt && !middleExt && !ringExt && !pinkyExt) {
     if (isBdSL && indexDownward) {
       return { gesture: 'লাগবে', confidence: 0.93 };
     }
