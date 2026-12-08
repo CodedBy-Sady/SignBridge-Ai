@@ -4,7 +4,9 @@ import {
   getSessionById,
   getUserSessions,
   postMessage,
-  endSession
+  renameSession,
+  endSession,
+  deleteSession
 } from '../controllers/sessionController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 
@@ -17,7 +19,8 @@ router.post('/start', startSession);
 router.get('/', getUserSessions);
 router.get('/:id', getSessionById);
 router.post('/:id/messages', postMessage);
+router.patch('/:id', renameSession);
 router.patch('/:id/end', endSession);
+router.delete('/:id', deleteSession);
 
 export default router;
-

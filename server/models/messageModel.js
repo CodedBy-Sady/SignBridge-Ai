@@ -6,23 +6,27 @@ export const messageModel = {
     sessionId,
     senderRole,
     inputType,
+    lang = 'asl',
     rawContent = null,
     finalContent,
     confidenceScore = null
   }) {
     const { isConnected } = getDbStatus();
     const now = new Date();
+    const cleanLang = String(lang || 'asl').slice(0, 16);
+
     if (isConnected) {
       await getPool().query(
-        `INSERT INTO messages (id, session_id, sender_role, input_type, raw_content, final_content, confidence_score, timestamp)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, sessionId, senderRole, inputType, rawContent, finalContent, confidenceScore, now]
+        `INSERT INTO messages (id, session_id, sender_role, input_type, lang, raw_content, final_content, confidence_score, timestamp)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, sessionId, senderRole, inputType, cleanLang, rawContent, finalContent, confidenceScore, now]
       );
       return {
         id,
         session_id: sessionId,
         sender_role: senderRole,
         input_type: inputType,
+        lang: cleanLang,
         raw_content: rawContent,
         final_content: finalContent,
         confidence_score: confidenceScore,
@@ -36,6 +40,7 @@ export const messageModel = {
       session_id: sessionId,
       sender_role: senderRole,
       input_type: inputType,
+      lang: cleanLang,
       raw_content: rawContent,
       final_content: finalContent,
       confidence_score: confidenceScore,
@@ -56,8 +61,7 @@ export const messageModel = {
     }
     const store = getMemoryStore();
     return store.messages
-      .filter(m => m.session_id === sessionId)
+      .filter((m) => m.session_id === sessionId)
       .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
   }
 };
-

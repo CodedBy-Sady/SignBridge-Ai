@@ -60,10 +60,12 @@ export const authAPI = {
 
 export const sessionAPI = {
   createSession: (data) => api.post('/sessions/start', data),
-  getUserSessions: () => api.get('/sessions'),
+  getUserSessions: (q = '') => api.get('/sessions', { params: q ? { q } : undefined }),
   getSession: (id) => api.get(`/sessions/${id}`),
   postMessage: (sessionId, messageData) => api.post(`/sessions/${sessionId}/messages`, messageData),
-  endSession: (sessionId) => api.patch(`/sessions/${sessionId}/end`),
+  renameSession: (id, title) => api.patch(`/sessions/${id}`, { title }),
+  endSession: (id) => api.patch(`/sessions/${id}/end`),
+  deleteSession: (id) => api.delete(`/sessions/${id}`),
 };
 
 export const aiAPI = {
