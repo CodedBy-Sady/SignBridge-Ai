@@ -19,6 +19,7 @@ export const CommunicatePage = ({ onOpenAuth }) => {
   const [messages, setMessages] = useState([]);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('split');
+  const [isSignerExpanded, setIsSignerExpanded] = useState(false);
 
   // Always land at the top of the conversation workspace on open / auth unlock
   useEffect(() => {
@@ -209,12 +210,25 @@ export const CommunicatePage = ({ onOpenAuth }) => {
 
       {/* Main Dual-Panel Workspace */}
       <main className="flex-1 p-3 sm:p-5 lg:p-6 max-w-7xl w-full mx-auto flex flex-col gap-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6 min-h-[580px]">
-          <div className={`${activeTab === 'hearing' ? 'hidden lg:flex' : 'flex'} h-full flex-col`}>
-            <DeafSignPanel onSendMessage={handleSendMessage} sessionHistory={messages} />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 min-h-[580px] items-stretch">
+          <div
+            className={`${activeTab === 'hearing' ? 'hidden lg:flex' : 'flex'} ${
+              isSignerExpanded ? 'lg:col-span-12' : 'lg:col-span-6'
+            } h-full flex-col transition-all duration-500 ease-out`}
+          >
+            <DeafSignPanel
+              onSendMessage={handleSendMessage}
+              sessionHistory={messages}
+              isExpanded={isSignerExpanded}
+              onToggleExpand={setIsSignerExpanded}
+            />
           </div>
 
-          <div className={`${activeTab === 'deaf' ? 'hidden lg:flex' : 'flex'} h-full flex-col`}>
+          <div
+            className={`${activeTab === 'deaf' ? 'hidden lg:flex' : 'flex'} ${
+              isSignerExpanded ? 'lg:col-span-12' : 'lg:col-span-6'
+            } h-full flex-col transition-all duration-500 ease-out`}
+          >
             <HearingVoicePanel onSendMessage={handleSendMessage} />
           </div>
         </div>
