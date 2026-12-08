@@ -21,8 +21,19 @@ export const SIGN_DICTIONARY = [
   { id: 'MY NAME', label: 'My Name', description: 'H-hands tap across each other twice', category: 'social' },
 ];
 
-// Full 60-Word BdSLW60 Dictionary (Bangla Sign Language)
+// Full 60-Word BdSLW60 Dictionary + Everyday Live Conversation Extensions (Bangla Sign Language)
 export const BDSL_DICTIONARY = [
+  // Everyday Live Conversation (9)
+  { id: 'আমি', label: 'আমি (I / Me)', category: 'everyday', wId: 'LIVE' },
+  { id: 'তুমি', label: 'তুমি (You)', category: 'everyday', wId: 'LIVE' },
+  { id: 'কোথায়', label: 'কোথায় (Where)', category: 'everyday', wId: 'LIVE' },
+  { id: 'কেমন', label: 'কেমন (How)', category: 'everyday', wId: 'LIVE' },
+  { id: 'ভালো', label: 'ভালো (Good / Fine)', category: 'everyday', wId: 'LIVE' },
+  { id: 'ক্ষুধা', label: 'ক্ষুধা (Hungry)', category: 'everyday', wId: 'LIVE' },
+  { id: 'খাওয়া', label: 'খাওয়া (Eat)', category: 'everyday', wId: 'TAP' },
+  { id: 'থাকা', label: 'থাকা (Live / Stay)', category: 'everyday', wId: 'LIVE' },
+  { id: 'যাওয়া', label: 'যাওয়া (Go)', category: 'everyday', wId: 'LIVE' },
+
   // Family & Relatives (14)
   { id: 'বাবা', label: 'বাবা (Father)', category: 'family', wId: 'W1' },
   { id: 'আত্মীয়', label: 'আত্মীয় (Relatives)', category: 'family', wId: 'W2' },
@@ -176,10 +187,25 @@ class AIService {
       const cleanTokens = tokens.map((t) => String(t).trim()).filter(Boolean);
       let sentence;
       if (isBdSL) {
-        const medical = cleanTokens.some((t) => ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল'].includes(t));
-        sentence = medical
-          ? `আমার জরুরি ${cleanTokens.join(' ও ')} প্রয়োজন, দয়া করে সাহায্য করুন।`
-          : `দয়া করে ${cleanTokens.join(' ও ')} সম্পর্কে একটু সাহায্য করুন।`;
+        const joined = cleanTokens.join(' ');
+        if (cleanTokens.includes('ভালো') && cleanTokens.includes('কেমন')) {
+          sentence = 'আমি ভালো আছি, তুমি কেমন আছো?';
+        } else if (cleanTokens.includes('কোথায়') && cleanTokens.includes('থাকা')) {
+          sentence = 'তুমি কোথায় থাকো?';
+        } else if (cleanTokens.includes('কোথায়') && cleanTokens.includes('যাওয়া')) {
+          sentence = 'তুমি কোথায় যাচ্ছো?';
+        } else if (cleanTokens.includes('ক্ষুধা')) {
+          sentence = 'আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।';
+        } else if (cleanTokens.includes('কেমন')) {
+          sentence = 'তুমি কেমন আছো?';
+        } else if (cleanTokens.includes('ভালো')) {
+          sentence = 'আমি ভালো আছি।';
+        } else {
+          const medical = cleanTokens.some((t) => ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল'].includes(t));
+          sentence = medical
+            ? `আমার জরুরি ${cleanTokens.join(' ও ')} প্রয়োজন, দয়া করে সাহায্য করুন।`
+            : `দয়া করে ${joined} সম্পর্কে একটু সাহায্য করুন।`;
+        }
       } else {
         sentence = `Could you please help me regarding: ${cleanTokens.join(' ').toLowerCase()}?`;
       }
