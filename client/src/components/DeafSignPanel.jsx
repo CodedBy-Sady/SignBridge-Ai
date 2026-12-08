@@ -291,19 +291,27 @@ export const DeafSignPanel = ({
   // Quick preset signs for immediate testing
   const quickSigns =
     signMode === 'bdsl'
-      ? ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'বাবা', 'মা', 'ভাই', 'বোন', 'চা', 'আম']
+      ? ['আমি', 'তুমি', 'ভালো', 'কেমন', 'কোথায়', 'থাকা', 'যাওয়া', 'ক্ষুধা', 'খাওয়া', 'ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'বাবা', 'মা', 'চা']
       : ['HELLO', 'HELP', 'DOCTOR', 'WATER', 'WHERE', 'RESTROOM', 'THANK YOU', 'PLEASE', 'YES', 'NO', 'I LOVE YOU'];
 
   const cameraSignGuide =
     signMode === 'bdsl'
       ? [
+          { pose: '🔫 ৩ আঙুল (বৃদ্ধা+তর্জনী+মধ্যমা)', sign: 'আমি' },
+          { pose: '👉 শুধু তর্জনী পাশে নির্দেশ', sign: 'তুমি' },
+          { pose: '🫱 ৪ আঙুল পাশে/আড়াআড়ি', sign: 'ভালো' },
+          { pose: '🤘 রক সাইন (তর্জনী+কনিষ্ঠা)', sign: 'কেমন' },
+          { pose: '✌️ ২ আঙুল পাশে/আড়াআড়ি', sign: 'কোথায়' },
+          { pose: '👎 থাম্বস-ডাউন', sign: 'ক্ষুধা' },
+          { pose: '🖐️🖐️ দুই হাত খোলা', sign: 'থাকা' },
+          { pose: '☝️☝️ দুই তর্জনী/ভি-সাইন', sign: 'যাওয়া' },
           { pose: '🖐️ ৫ আঙুল খোলা', sign: 'বাবা' },
-          { pose: '✋ ৪ আঙুল (বৃদ্ধাঙ্গুলি ভাঁজ)', sign: 'মা' },
+          { pose: '✋ ৪ আঙুল সোজা উপরে', sign: 'মা' },
           { pose: '👍 থাম্বস-আপ', sign: 'ডাক্তার' },
           { pose: '🤟 থাম্ব + তর্জনী + কনিষ্ঠা', sign: 'চিকিৎসা' },
           { pose: '✊ বন্ধ মুষ্টি', sign: 'দুর্বল' },
-          { pose: '☝️ শুধু তর্জনী', sign: 'ভাই' },
-          { pose: '✌️ ভি-সাইন (২ আঙুল)', sign: 'বোন' },
+          { pose: '☝️ শুধু তর্জনী সোজা উপরে', sign: 'ভাই' },
+          { pose: '✌️ ভি-সাইন সোজা উপরে', sign: 'বোন' },
           { pose: '🤙 থাম্ব + কনিষ্ঠা', sign: 'চা' },
           { pose: '👌 ওকে পিঞ্চ', sign: 'আম' },
           { pose: '🖖 ৩ আঙুল (W)', sign: 'ব্যান্ডেজ' },
@@ -824,10 +832,11 @@ export const DeafSignPanel = ({
               {signMode === 'bdsl' && (
                 <div className="flex flex-wrap gap-1 pb-1">
                   {[
-                    { id: 'all', label: 'সকল শব্দ (৬০)' },
+                    { id: 'all', label: `সকল শব্দ (${activeDictionary.length})` },
+                    { id: 'everyday', label: 'দৈনন্দিন কথা (৯)' },
                     { id: 'family', label: 'পরিবার (১৪)' },
                     { id: 'food', label: 'খাবার (১৪)' },
-                    { id: 'items', label: 'দৈনন্দিন (১২)' },
+                    { id: 'items', label: 'দৈনন্দিন সামগ্রী (১২)' },
                     { id: 'household', label: 'গৃহস্থালি (১০)' },
                     { id: 'medical', label: 'চিকিৎসা (১০)' },
                   ].map((tab) => (

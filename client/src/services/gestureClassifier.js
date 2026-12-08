@@ -74,6 +74,7 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
   const secondaryHand = multiHandLandmarks.length > 1 ? multiHandLandmarks[1] : null;
 
   const wrist = primaryHand[0];
+  const indexMcp = primaryHand[5];
   const middleMcp = primaryHand[9];
   const palmSize = Math.max(dist2D(wrist, middleMcp), 0.05);
 
@@ -90,6 +91,9 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
   const thumbIndexRatio = dist2D(thumbTip, indexTip) / palmSize;
   const indexMiddleRatio = dist2D(indexTip, middleTip) / palmSize;
   const thumbUpward = thumbTip.y < wrist.y - palmSize * 0.25;
+  const thumbDownward = thumbTip.y > wrist.y + palmSize * 0.18;
+  const palmHorizontal = Math.abs(middleTip.x - wrist.x) > Math.abs(middleTip.y - wrist.y) * 1.18;
+  const indexHorizontal = Math.abs(indexTip.x - indexMcp.x) > Math.abs(indexTip.y - indexMcp.y) * 1.18;
 
   // Two-hand gestures
   if (secondaryHand) {
@@ -105,19 +109,33 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
       return {
         gesture: isBdSL ? 'চিকিৎসা' : 'HELP',
         confidence: 0.96,
+        isTwoHand: true,
         description: isBdSL ? 'হাতের তালু ও থাম্বস-আপ (চিকিৎসা/সাহায্য)' : 'Thumbs-up on flat palm (ASL Help)',
       };
     }
 
     if (
       indexExt && middleExt && ringExt && pinkyExt &&
-      secIndexExt && secMiddleExt && secRingExt && secPinkyExt &&
-      !isBdSL
+      secIndexExt && secMiddleExt && secRingExt && secPinkyExt
     ) {
       return {
-        gesture: 'MEET NICE',
+        gesture: isBdSL ? 'থাকা' : 'MEET NICE',
+        confidence: 0.93,
+        isTwoHand: true,
+        description: isBdSL ? 'দুই হাতের তালু খোলা (থাকা/অবস্থান)' : 'Both hands open gesturing meeting',
+      };
+    }
+
+    if (
+      !thumbExt && indexExt && !ringExt && !pinkyExt &&
+      !secThumbExt && secIndexExt && !secRingExt && !secPinkyExt &&
+      isBdSL
+    ) {
+      return {
+        gesture: 'যাওয়া',
         confidence: 0.92,
-        description: 'Both hands open gesturing meeting',
+        isTwoHand: true,
+        description: 'দুই হাতের তর্জনী বা ভি-সাইন (যাওয়া/গমন)',
       };
     }
 
@@ -129,6 +147,7 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
       return {
         gesture: 'জুতা',
         confidence: 0.92,
+        isTwoHand: true,
         description: 'দুই হাতের মুষ্টি (জুতা)',
       };
     }
@@ -143,8 +162,15 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 2. 4 fingers straight up, thumb tucked
+  // 2. 4 fingers straight, thumb tucked (horizontal -> ভালো in BdSL, upright -> মা / THANK YOU)
   if (!thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
+    if (isBdSL && palmHorizontal) {
+      return {
+        gesture: 'ভালো',
+        confidence: 0.93,
+        description: '৪ আঙুল পাশে/আড়াআড়ি খোলা (ভালো)',
+      };
+    }
     return {
       gesture: isBdSL ? 'মা' : 'THANK YOU',
       confidence: 0.94,
@@ -170,6 +196,15 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
+  // 4b. Rock-on / Horns (Index + Pinky up, thumb tucked) -> কেমন in BdSL
+  if (!thumbExt && indexExt && !middleExt && !ringExt && pinkyExt && isBdSL) {
+    return {
+      gesture: 'কেমন',
+      confidence: 0.93,
+      description: 'তর্জনী ও কনিষ্ঠা সোজা উপরে (কেমন)',
+    };
+  }
+
   // 5. Shaka / Hang Loose (Thumb + Pinky extended)
   if (thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
     return {
@@ -188,7 +223,16 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 7. L-shape (Thumb + Index extended wide)
+  // 7. 3-Finger Gun / Spread (Thumb + Index + Middle extended wide) -> আমি in BdSL
+  if (thumbExt && indexExt && middleExt && !ringExt && !pinkyExt && thumbIndexRatio >= 0.45 && isBdSL) {
+    return {
+      gesture: 'আমি',
+      confidence: 0.93,
+      description: 'বৃদ্ধাঙ্গুলি, তর্জনী ও মধ্যমা খোলা (আমি)',
+    };
+  }
+
+  // 8. L-shape (Thumb + Index extended wide)
   if (thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt && thumbIndexRatio > 0.65) {
     return {
       gesture: isBdSL ? 'ক্যাপসুল' : 'PLEASE',
@@ -197,8 +241,15 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 8. Peace / V-sign (Index + Middle extended apart)
+  // 9. Peace / V-sign (horizontal -> কোথায় in BdSL, upright -> বোন / PEACE)
   if (!thumbExt && indexExt && middleExt && !ringExt && !pinkyExt && indexMiddleRatio > 0.28) {
+    if (isBdSL && palmHorizontal) {
+      return {
+        gesture: 'কোথায়',
+        confidence: 0.92,
+        description: '২ আঙুল পাশে/আড়াআড়ি নির্দেশ (কোথায়)',
+      };
+    }
     return {
       gesture: isBdSL ? 'বোন' : 'PEACE',
       confidence: 0.93,
@@ -206,7 +257,7 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 9. Index + Middle pinched close with Thumb
+  // 10. Index + Middle pinched close with Thumb
   if (indexExt && middleExt && !ringExt && !pinkyExt && thumbIndexRatio < 0.42) {
     return {
       gesture: isBdSL ? 'বাত' : 'NO',
@@ -215,16 +266,25 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 10. Thumbs Up (Thumb only extended upward)
-  if (thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt && thumbUpward) {
-    return {
-      gesture: isBdSL ? 'ডাক্তার' : 'HELP',
-      confidence: 0.94,
-      description: isBdSL ? 'থাম্বস-আপ (ডাক্তার)' : 'Thumbs-up gesture (ASL Help)',
-    };
+  // 11. Thumbs Up / Thumbs Down (Thumb only extended)
+  if (thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt) {
+    if (thumbUpward) {
+      return {
+        gesture: isBdSL ? 'ডাক্তার' : 'HELP',
+        confidence: 0.94,
+        description: isBdSL ? 'থাম্বস-আপ (ডাক্তার)' : 'Thumbs-up gesture (ASL Help)',
+      };
+    }
+    if (isBdSL && thumbDownward) {
+      return {
+        gesture: 'ক্ষুধা',
+        confidence: 0.93,
+        description: 'থাম্বস-ডাউন (ক্ষুধা/খাওয়া)',
+      };
+    }
   }
 
-  // 11. Pinky Only Extended
+  // 12. Pinky Only Extended
   if (!thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
     return {
       gesture: isBdSL ? 'বিস্কুট' : 'RESTROOM',
@@ -233,8 +293,15 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 12. Index Only Extended
+  // 13. Index Only Extended (horizontal -> তুমি in BdSL, upright -> ভাই / WHERE)
   if (!thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt) {
+    if (isBdSL && indexHorizontal) {
+      return {
+        gesture: 'তুমি',
+        confidence: 0.93,
+        description: 'তর্জনী আঙুল পাশে নির্দেশ (তুমি)',
+      };
+    }
     return {
       gesture: isBdSL ? 'ভাই' : 'WHERE',
       confidence: 0.92,
@@ -242,7 +309,7 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 13. Closed Fist (All 5 fingers curled)
+  // 14. Closed Fist (All 5 fingers curled)
   if (!thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt) {
     return {
       gesture: isBdSL ? 'দুর্বল' : 'YES',

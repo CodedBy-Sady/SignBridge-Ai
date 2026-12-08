@@ -13,6 +13,7 @@ if (apiKey && apiKey !== 'YOUR_GEMINI_API_KEY') {
 const BDSL_FAMILY_SET = new Set(['বাবা', 'মা', 'ভাই', 'বোন', 'বৌ', 'চাচা', 'চাচী', 'দাদা/নানা', 'দাদী/নানী', 'দেবর', 'দুলাভাই', 'কন্যা', 'আত্মীয়']);
 const BDSL_MEDICAL_SET = new Set(['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল', 'ডেঙ্গু', 'বাত', 'চোখ ওঠা', 'দংশন', 'এইডস']);
 const BDSL_FOOD_SET = new Set(['চা', 'আম', 'আলু', 'আনারস', 'আঙ্গুর', 'আপেল', 'বিস্কুট', 'বরই', 'কেক', 'চাল', 'চিনি', 'চিপস', 'চকলেট', 'ডাল']);
+const BDSL_EVERYDAY_SET = new Set(['আমি', 'তুমি', 'কোথায়', 'কেমন', 'ভালো', 'ক্ষুধা', 'খাওয়া', 'থাকা', 'যাওয়া']);
 
 const formatBanglaList = (items) => {
   if (items.length === 0) return '';
@@ -41,11 +42,82 @@ const buildNaturalBanglaSentence = (tokens) => {
   const family = tokens.filter((t) => BDSL_FAMILY_SET.has(t));
   const medical = tokens.filter((t) => BDSL_MEDICAL_SET.has(t));
   const food = tokens.filter((t) => BDSL_FOOD_SET.has(t));
-  const others = tokens.filter((t) => !BDSL_FAMILY_SET.has(t) && !BDSL_MEDICAL_SET.has(t) && !BDSL_FOOD_SET.has(t));
+  const others = tokens.filter(
+    (t) =>
+      !BDSL_FAMILY_SET.has(t) &&
+      !BDSL_MEDICAL_SET.has(t) &&
+      !BDSL_FOOD_SET.has(t) &&
+      !BDSL_EVERYDAY_SET.has(t)
+  );
+
+  const tokenSet = new Set(tokens);
+  const has = (word) => tokenSet.has(word);
 
   const famPossessive = family.length > 0 ? getBanglaPossessive(family[0]) : '';
   const subject = family.length > 0 ? `আমার ${famPossessive}` : 'আমার';
   const subjectPlain = family.length > 0 ? `আমার ${family[0]}` : 'আমি';
+
+  // Everyday conversation & greetings (আমি, তুমি, ভালো, কেমন, কোথায়, থাকা, যাওয়া, ক্ষুধা, খাওয়া)
+  const clauses = [];
+  if (has('ভালো') && has('কেমন')) {
+    clauses.push('আমি ভালো আছি, তুমি কেমন আছো?');
+  } else if (has('ভালো') && has('আমি') && !has('তুমি')) {
+    clauses.push('আমি ভালো আছি।');
+  } else if (has('তুমি') && has('ভালো') && !has('আমি') && !has('কেমন')) {
+    clauses.push('তুমি কি ভালো আছো?');
+  } else if (has('ভালো') && !has('কোথায়') && !has('ক্ষুধা') && !has('খাওয়া') && medical.length === 0 && food.length === 0) {
+    clauses.push('আমি ভালো আছি।');
+  } else if (has('কেমন')) {
+    if (family.length > 0) {
+      clauses.push(`আমার ${family[0]} কেমন আছেন?`);
+    } else {
+      clauses.push('তুমি কেমন আছো?');
+    }
+  }
+
+  if (has('কোথায়') && has('থাকা')) {
+    clauses.push(family.length > 0 ? `আমার ${family[0]} কোথায় থাকেন?` : 'তুমি কোথায় থাকো?');
+  } else if (has('কোথায়') && has('যাওয়া')) {
+    clauses.push(has('আমি') && !has('তুমি') ? 'আমি কোথায় যাবো?' : 'তুমি কোথায় যাচ্ছো?');
+  } else if (has('কোথায়')) {
+    if (family.length > 0) {
+      clauses.push(`আমার ${family[0]} কোথায় আছেন?`);
+    } else if (medical.includes('ডাক্তার')) {
+      clauses.push('ডাক্তার কোথায় আছেন?');
+    } else {
+      clauses.push('তুমি এখন কোথায় আছো?');
+    }
+  } else if (has('থাকা') && !has('কেমন') && !has('ভালো')) {
+    clauses.push(has('তুমি') ? 'তুমি কি এখানেই থাকবে?' : 'আমি এখানেই থাকছি।');
+  } else if (has('যাওয়া')) {
+    clauses.push(has('তুমি') ? 'তুমি কি এখন যাচ্ছো?' : 'আমি এখন যাচ্ছি।');
+  }
+
+  if (has('ক্ষুধা') || has('খাওয়া')) {
+    const foodDesc = food.map((item) => (item === 'চা' ? 'এক কাপ চা' : item));
+    if (has('ক্ষুধা')) {
+      clauses.push(
+        foodDesc.length > 0
+          ? `আমার খুব ক্ষুধা লেগেছে, দয়া করে ${formatBanglaList(foodDesc)} দিন।`
+          : 'আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।'
+      );
+    } else if (foodDesc.length > 0) {
+      clauses.push(
+        has('তুমি') && !has('আমি')
+          ? `তুমি কি ${formatBanglaList(foodDesc)} খাবে?`
+          : `আমি ${formatBanglaList(foodDesc)} খেতে চাই।`
+      );
+    } else {
+      clauses.push(has('তুমি') && !has('আমি') ? 'তুমি কি খেয়েছো?' : 'আমি এখন কিছু খেতে চাই।');
+    }
+    if (clauses.length > 0) {
+      return clauses.join(' ');
+    }
+  }
+
+  if (clauses.length > 0 && medical.length === 0 && food.length === 0 && others.length === 0) {
+    return clauses.join(' ');
+  }
 
   if (medical.length > 0) {
     const hasWeak = medical.includes('দুর্বল');
@@ -196,6 +268,14 @@ const fallbackReconstruct = (glosses, isBangla = false) => {
       'বাবা চা': 'দয়া করে আমার বাবার জন্য এক কাপ চা দিন।',
       'ভাই বোন': 'তিনি আমার ভাই ও বোন।',
       'চিকিৎসা ব্যান্ডেজ': 'আমার ক্ষতস্থানে ব্যান্ডেজ ও জরুরি চিকিৎসা প্রয়োজন।',
+      'তুমি কেমন': 'তুমি কেমন আছো?',
+      'আমি ভালো': 'আমি ভালো আছি।',
+      'আমি ভালো তুমি কেমন': 'আমি ভালো আছি, তুমি কেমন আছো?',
+      'তুমি কেমন আমি ভালো': 'আমি ভালো আছি, তুমি কেমন আছো?',
+      'তুমি কোথায় থাকা': 'তুমি কোথায় থাকো?',
+      'তুমি কোথায় যাওয়া': 'তুমি কোথায় যাচ্ছো?',
+      'আমি ক্ষুধা': 'আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।',
+      'আমি খাওয়া': 'আমি এখন কিছু খেতে চাই।',
     };
     if (exactPhrases[cleanStr]) {
       return exactPhrases[cleanStr];
@@ -241,7 +321,10 @@ Convert these isolated Bangla sign language words into a single natural, polite,
 The sentence will be vocalized to hearing people in Bangladesh via Text-to-Speech.
 Examples:
 - ["ডাক্তার", "চিকিৎসা", "দুর্বল"] -> "আমার শরীর খুব দুর্বল লাগছে, চিকিৎসার জন্য একজন ডাক্তার ডাকুন।"
-- ["সাহায্য", "জরুরি", "পানি"] -> "আমাকে একটু সাহায্য করুন, আমার জরুরি খাবার পানি প্রয়োজন।"
+- ["তুমি", "কোথায়", "থাকা"] -> "তুমি কোথায় থাকো?"
+- ["তুমি", "কোথায়", "যাওয়া"] -> "তুমি কোথায় যাচ্ছো?"
+- ["আমি", "ভালো", "তুমি", "কেমন"] -> "আমি ভালো আছি, তুমি কেমন আছো?"
+- ["আমি", "ক্ষুধা"] -> "আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।"
 - ["বাবা", "অসুস্থ", "হাসপাতাল"] -> "আমার বাবা খুব অসুস্থ, তাকে দ্রুত হাসপাতালে নেওয়া দরকার।"
 
 Do NOT include English explanations, notes, or quotation marks. Output ONLY the reconstructed Bengali sentence.`;

@@ -174,13 +174,18 @@ def classify_geometric(raw_centered: np.ndarray, is_bdsl: bool) -> Optional[Dict
     thumb_index_ratio = dist2d(4, 8) / palm_size
     index_middle_ratio = dist2d(8, 12) / palm_size
     thumb_upward = pts[4][1] < pts[0][1] - palm_size * 0.25
+    thumb_downward = pts[4][1] > pts[0][1] + palm_size * 0.18
+    palm_horizontal = abs(pts[12][0]) > abs(pts[12][1]) * 1.18
+    index_horizontal = abs(pts[8][0] - pts[5][0]) > abs(pts[8][1] - pts[5][1]) * 1.18
 
     # 1. All 5 fingers open
     if thumb_ext and index_ext and middle_ext and ring_ext and pinky_ext:
         return {"gesture": "বাবা" if is_bdsl else "HELLO", "confidence": 0.95}
 
-    # 2. 4 fingers straight up, thumb tucked
+    # 2. 4 fingers straight, thumb tucked (horizontal -> ভালো, upright -> মা / THANK YOU)
     if not thumb_ext and index_ext and middle_ext and ring_ext and pinky_ext:
+        if is_bdsl and palm_horizontal:
+            return {"gesture": "ভালো", "confidence": 0.93}
         return {"gesture": "মা" if is_bdsl else "THANK YOU", "confidence": 0.94}
 
     # 3. OK / Pinch (Thumb + Index circle, middle/ring/pinky extended)
@@ -191,6 +196,10 @@ def classify_geometric(raw_centered: np.ndarray, is_bdsl: bool) -> Optional[Dict
     if thumb_ext and index_ext and not middle_ext and not ring_ext and pinky_ext:
         return {"gesture": "চিকিৎসা" if is_bdsl else "I LOVE YOU", "confidence": 0.96}
 
+    # 4b. Rock-on / Horns (Index + Pinky up, thumb tucked) -> কেমন
+    if is_bdsl and not thumb_ext and index_ext and not middle_ext and not ring_ext and pinky_ext:
+        return {"gesture": "কেমন", "confidence": 0.93}
+
     # 5. Shaka / Hang Loose (Thumb + Pinky extended)
     if thumb_ext and not index_ext and not middle_ext and not ring_ext and pinky_ext:
         return {"gesture": "চা" if is_bdsl else "DOCTOR", "confidence": 0.94}
@@ -199,31 +208,42 @@ def classify_geometric(raw_centered: np.ndarray, is_bdsl: bool) -> Optional[Dict
     if not thumb_ext and index_ext and middle_ext and ring_ext and not pinky_ext:
         return {"gesture": "ব্যান্ডেজ" if is_bdsl else "WATER", "confidence": 0.93}
 
-    # 7. L-shape (Thumb + Index extended wide)
+    # 7. 3-Finger Gun / Spread (Thumb + Index + Middle wide) -> আমি
+    if is_bdsl and thumb_ext and index_ext and middle_ext and not ring_ext and not pinky_ext and thumb_index_ratio >= 0.45:
+        return {"gesture": "আমি", "confidence": 0.93}
+
+    # 8. L-shape (Thumb + Index extended wide)
     if thumb_ext and index_ext and not middle_ext and not ring_ext and not pinky_ext and thumb_index_ratio > 0.65:
         return {"gesture": "ক্যাপসুল" if is_bdsl else "PLEASE", "confidence": 0.92}
 
-    # 8. Peace / V-sign (Index + Middle extended apart)
+    # 9. Peace / V-sign (horizontal -> কোথায়, upright -> বোন / PEACE)
     if not thumb_ext and index_ext and middle_ext and not ring_ext and not pinky_ext and index_middle_ratio > 0.28:
+        if is_bdsl and palm_horizontal:
+            return {"gesture": "কোথায়", "confidence": 0.92}
         return {"gesture": "বোন" if is_bdsl else "PEACE", "confidence": 0.93}
 
-    # 9. No / Index + Middle pinched with Thumb
+    # 10. No / Index + Middle pinched with Thumb
     if index_ext and middle_ext and not ring_ext and not pinky_ext and thumb_index_ratio < 0.42:
         return {"gesture": "বাত" if is_bdsl else "NO", "confidence": 0.90}
 
-    # 10. Thumbs Up (Thumb only extended upward)
-    if thumb_ext and not index_ext and not middle_ext and not ring_ext and not pinky_ext and thumb_upward:
-        return {"gesture": "ডাক্তার" if is_bdsl else "HELP", "confidence": 0.94}
+    # 11. Thumbs Up / Thumbs Down (Thumb only extended)
+    if thumb_ext and not index_ext and not middle_ext and not ring_ext and not pinky_ext:
+        if thumb_upward:
+            return {"gesture": "ডাক্তার" if is_bdsl else "HELP", "confidence": 0.94}
+        if is_bdsl and thumb_downward:
+            return {"gesture": "ক্ষুধা", "confidence": 0.93}
 
-    # 11. Pinky Only Extended
+    # 12. Pinky Only Extended
     if not thumb_ext and not index_ext and not middle_ext and not ring_ext and pinky_ext:
         return {"gesture": "বিস্কুট" if is_bdsl else "RESTROOM", "confidence": 0.91}
 
-    # 12. Index Only Extended
+    # 13. Index Only Extended (horizontal -> তুমি, upright -> ভাই / WHERE)
     if not thumb_ext and index_ext and not middle_ext and not ring_ext and not pinky_ext:
+        if is_bdsl and index_horizontal:
+            return {"gesture": "তুমি", "confidence": 0.93}
         return {"gesture": "ভাই" if is_bdsl else "WHERE", "confidence": 0.92}
 
-    # 13. Closed Fist (All 5 fingers curled)
+    # 14. Closed Fist (All 5 fingers curled)
     if not thumb_ext and not index_ext and not middle_ext and not ring_ext and not pinky_ext:
         return {"gesture": "দুর্বল" if is_bdsl else "YES", "confidence": 0.91}
 
