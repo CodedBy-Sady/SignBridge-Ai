@@ -23,16 +23,26 @@ export const SIGN_DICTIONARY = [
 
 // Full 60-Word BdSLW60 Dictionary + Everyday Live Conversation Extensions (Bangla Sign Language)
 export const BDSL_DICTIONARY = [
-  // Everyday Live Conversation (9)
+  // Everyday Live Conversation (19)
   { id: 'আমি', label: 'আমি (I / Me)', category: 'everyday', wId: 'LIVE' },
   { id: 'তুমি', label: 'তুমি (You)', category: 'everyday', wId: 'LIVE' },
-  { id: 'কোথায়', label: 'কোথায় (Where)', category: 'everyday', wId: 'LIVE' },
-  { id: 'কেমন', label: 'কেমন (How)', category: 'everyday', wId: 'LIVE' },
+  { id: 'হ্যাঁ', label: 'হ্যাঁ (Yes)', category: 'everyday', wId: 'LIVE' },
+  { id: 'না', label: 'না (No)', category: 'everyday', wId: 'LIVE' },
+  { id: 'ধন্যবাদ', label: 'ধন্যবাদ (Thank You)', category: 'everyday', wId: 'LIVE' },
+  { id: 'দুঃখিত', label: 'দুঃখিত (Sorry)', category: 'everyday', wId: 'LIVE' },
   { id: 'ভালো', label: 'ভালো (Good / Fine)', category: 'everyday', wId: 'LIVE' },
-  { id: 'ক্ষুধা', label: 'ক্ষুধা (Hungry)', category: 'everyday', wId: 'LIVE' },
-  { id: 'খাওয়া', label: 'খাওয়া (Eat)', category: 'everyday', wId: 'TAP' },
+  { id: 'কেমন', label: 'কেমন (How)', category: 'everyday', wId: 'LIVE' },
+  { id: 'কোথায়', label: 'কোথায় (Where)', category: 'everyday', wId: 'LIVE' },
   { id: 'থাকা', label: 'থাকা (Live / Stay)', category: 'everyday', wId: 'LIVE' },
   { id: 'যাওয়া', label: 'যাওয়া (Go)', category: 'everyday', wId: 'LIVE' },
+  { id: 'ক্ষুধা', label: 'ক্ষুধা (Hungry)', category: 'everyday', wId: 'LIVE' },
+  { id: 'খাওয়া', label: 'খাওয়া (Eat)', category: 'everyday', wId: 'LIVE' },
+  { id: 'লাগবে', label: 'লাগবে (Need)', category: 'everyday', wId: 'LIVE' },
+  { id: 'অসুস্থ', label: 'অসুস্থ (Sick)', category: 'everyday', wId: 'LIVE' },
+  { id: 'ওষুধ', label: 'ওষুধ (Medicine)', category: 'everyday', wId: 'LIVE' },
+  { id: 'টয়লেট', label: 'টয়লেট (Toilet / Washroom)', category: 'everyday', wId: 'LIVE' },
+  { id: 'সাহায্য', label: 'সাহায্য (Help)', category: 'everyday', wId: 'LIVE' },
+  { id: 'বিপদ', label: 'বিপদ (Danger / Emergency)', category: 'everyday', wId: 'LIVE' },
 
   // Family & Relatives (14)
   { id: 'বাবা', label: 'বাবা (Father)', category: 'family', wId: 'W1' },
@@ -192,17 +202,22 @@ class AIService {
         const foods = cleanTokens.filter((t) => ['চা', 'আম', 'আলু', 'আনারস', 'আঙ্গুর', 'আপেল', 'বিস্কুট', 'বরই', 'কেক', 'চাল', 'চিনি', 'চিপস', 'চকলেট', 'ডাল'].includes(t)).map((f) => (f === 'চা' ? 'এক কাপ চা' : f));
         const parts = [];
 
+        if (has('বিপদ')) parts.push('সাবধান! আমি বড় বিপদে পড়েছি, দ্রুত আমাকে সাহায্য করুন!');
         if (has('ভালো') && has('কেমন')) parts.push('আমি ভালো আছি, তুমি কেমন আছো?');
-        else if (has('ভালো')) parts.push(fam ? `আমার ${fam} ভালো আছেন।` : has('তুমি') && !has('আমি') ? 'তুমি কি ভালো আছো?' : 'আমি ভালো আছি।');
+        else if (has('ভালো')) parts.push(has('না') ? 'না, আমি এখন তেমন ভালো নেই।' : fam ? `আমার ${fam} ভালো আছেন।` : has('তুমি') && !has('আমি') ? 'তুমি কি ভালো আছো?' : 'আমি ভালো আছি।');
         else if (has('কেমন')) parts.push(fam ? `আমার ${fam} কেমন আছেন?` : 'তুমি কেমন আছো?');
 
-        if (has('কোথায়') && has('থাকা')) parts.push(fam ? `আমার ${fam} কোথায় থাকেন?` : 'তুমি কোথায় থাকো?');
+        if (has('টয়লেট')) parts.push(has('কোথায়') ? 'দয়া করে বলবেন, টয়লেট কোথায় আছে?' : 'আমাকে একটু টয়লেটে যেতে হবে, সাহায্য করবেন কি?');
+        else if (has('কোথায়') && has('থাকা')) parts.push(fam ? `আমার ${fam} কোথায় থাকেন?` : 'তুমি কোথায় থাকো?');
         else if (has('কোথায়') && has('যাওয়া')) parts.push(has('আমি') && !has('তুমি') ? 'আমি এখন কোথায় যাবো?' : 'তুমি কোথায় যাচ্ছো?');
         else if (has('কোথায়')) parts.push(fam ? `আমার ${fam} কোথায় আছেন?` : has('ডাক্তার') ? 'ডাক্তার এখন কোথায় আছেন?' : 'তুমি এখন কোথায় আছো?');
         else if (has('যাওয়া')) parts.push(has('তুমি') && !has('আমি') ? 'তুমি কি এখন যাচ্ছো?' : 'আমি এখন যাচ্ছি।');
         else if (has('থাকা')) parts.push(has('তুমি') && !has('আমি') ? 'তুমি কি এখানেই থাকবে?' : 'আমি এখানেই থাকছি।');
 
-        if (has('দুর্বল') && has('ডাক্তার')) parts.push(`${fam ? `আমার ${fam}` : 'আমি'} অনেক দুর্বল বোধ করছি, দ্রুত একজন ডাক্তার ডাকুন।`);
+        if ((has('অসুস্থ') || has('দুর্বল')) && has('ডাক্তার')) parts.push(`${fam ? `আমার ${fam}` : 'আমি'} অসুস্থ বোধ করছি, দ্রুত একজন ডাক্তার ডাকুন।`);
+        else if (has('ওষুধ') && has('ডাক্তার')) parts.push(`${fam ? `আমার ${fam}-এর` : 'আমার'} জন্য ওষুধ ও ডাক্তারের পরামর্শ প্রয়োজন।`);
+        else if (has('ওষুধ')) parts.push(`${fam ? `আমার ${fam}-এর` : 'আমার'} জন্য জরুরি ওষুধ ${has('লাগবে') ? 'লাগবে' : 'প্রয়োজন'}।`);
+        else if (has('অসুস্থ')) parts.push(`${fam ? `আমার ${fam}` : 'আমি'} অসুস্থ বোধ করছি, একটু সাহায্য করুন।`);
         else if (has('ডাক্তার')) parts.push(`${fam ? `আমার ${fam}-এর` : 'আমার'} জন্য জরুরি একজন ডাক্তার প্রয়োজন।`);
         else if (has('দুর্বল')) parts.push(`${fam ? `আমার ${fam}` : 'আমার শরীর'} খুব দুর্বল লাগছে, একটু সাহায্য করুন।`);
 
@@ -211,7 +226,19 @@ class AIService {
         } else if (foods.length > 0) {
           parts.push(has('খাওয়া') && has('তুমি') && !has('আমি') ? `তুমি কি ${foods.join(' ও ')} খাবে?` : `দয়া করে ${fam ? `আমার ${fam}-এর জন্য` : 'আমাকে'} ${foods.join(' ও ')} দিন।`);
         } else if (has('খাওয়া')) {
-          parts.push(has('তুমি') && !has('আমি') ? 'তুমি কি কিছু খেয়েছো?' : 'আমি এখন কিছু খেতে চাই।');
+          parts.push(has('না') ? 'না, আমার এখন খাওয়ার ইচ্ছা নেই।' : has('তুমি') && !has('আমি') ? 'তুমি কি কিছু খেয়েছো?' : 'আমি এখন কিছু খেতে চাই।');
+        }
+
+        if (has('সাহায্য') && !has('বিপদ') && !has('টয়লেট') && parts.length === 0) parts.push('দয়া করে আমাকে একটু সাহায্য করুন।');
+        if (parts.length === 0) {
+          if (has('দুঃখিত')) parts.push('আমি অত্যন্ত দুঃখিত, কিছু মনে করবেন না।');
+          else if (has('ধন্যবাদ')) parts.push('আপনাকে অনেক ধন্যবাদ!');
+          else if (has('হ্যাঁ')) parts.push('হ্যাঁ, আমি বুঝতে পেরেছি এবং একমত।');
+          else if (has('না')) parts.push('না, আমার এখন এটি প্রয়োজন নেই।');
+          else if (has('লাগবে')) parts.push('আমার এখন এটি জরুরি লাগবে।');
+        } else {
+          if (has('ধন্যবাদ')) parts.push('অনেক ধন্যবাদ!');
+          if (has('দুঃখিত')) parts.unshift('আমি দুঃখিত।');
         }
 
         sentence = parts.length > 0 ? parts.join(' ') : `দয়া করে ${cleanTokens.join(' ও ')} সম্পর্কে একটু সাহায্য করুন।`;

@@ -19,6 +19,72 @@ const dist3D = (p1, p2) => {
   return Math.sqrt(dx * dx + dy * dy + dz * dz);
 };
 
+// 2D line segment intersection helper for detecting X-cross sign (না)
+const ccw = (A, B, C) => (C.y - A.y) * (B.x - A.x) > (B.y - A.y) * (C.x - A.x);
+const segmentsIntersect = (A, B, C, D) =>
+  ccw(A, C, D) !== ccw(B, C, D) && ccw(A, B, C) !== ccw(A, B, D);
+
+const analyzeHandState = (hand) => {
+  const wrist = hand[0];
+  const indexMcp = hand[5];
+  const middleMcp = hand[9];
+  const palmSize = Math.max(dist2D(wrist, middleMcp), 0.05);
+
+  const thumbExt = isThumbExtended(hand);
+  const indexExt = isFingerExtended(hand, 8, 6, 5);
+  const middleExt = isFingerExtended(hand, 12, 10, 9);
+  const ringExt = isFingerExtended(hand, 16, 14, 13);
+  const pinkyExt = isFingerExtended(hand, 20, 18, 17);
+
+  const thumbTip = hand[4];
+  const indexTip = hand[8];
+  const middleTip = hand[12];
+
+  const thumbIndexRatio = dist2D(thumbTip, indexTip) / palmSize;
+  const indexMiddleRatio = dist2D(indexTip, middleTip) / palmSize;
+  const thumbUpward = thumbTip.y < wrist.y - palmSize * 0.25;
+  const thumbDownward = thumbTip.y > wrist.y + palmSize * 0.18;
+  const palmHorizontal = Math.abs(middleTip.x - wrist.x) > Math.abs(middleTip.y - wrist.y) * 1.18;
+  const palmDownward =
+    middleTip.y > wrist.y + palmSize * 0.45 &&
+    Math.abs(middleTip.y - wrist.y) > Math.abs(middleTip.x - wrist.x) * 1.15;
+  const indexHorizontal =
+    Math.abs(indexTip.x - indexMcp.x) > Math.abs(indexTip.y - indexMcp.y) * 1.18;
+  const indexDownward =
+    indexTip.y > indexMcp.y + palmSize * 0.22 &&
+    Math.abs(indexTip.y - indexMcp.y) > Math.abs(indexTip.x - indexMcp.x) * 1.15;
+
+  return {
+    wrist,
+    indexMcp,
+    middleMcp,
+    palmSize,
+    thumbExt,
+    indexExt,
+    middleExt,
+    ringExt,
+    pinkyExt,
+    thumbTip,
+    indexTip,
+    middleTip,
+    thumbIndexRatio,
+    indexMiddleRatio,
+    thumbUpward,
+    thumbDownward,
+    palmHorizontal,
+    palmDownward,
+    indexHorizontal,
+    indexDownward,
+    isFlat: indexExt && middleExt && ringExt && pinkyExt,
+    isThumbUp: thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt && thumbUpward,
+    isClosedFist: !thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt,
+    isIndexOnly: !thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt,
+    isPinkyOnly: !thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt,
+    isRock: indexExt && !middleExt && !ringExt && pinkyExt,
+    isOkPinch: thumbIndexRatio < 0.36 && middleExt && ringExt && pinkyExt,
+  };
+};
+
 // Scale-invariant finger extension check using both wrist and MCP joint baselines
 const isFingerExtended = (landmarks, tipIdx, pipIdx, mcpIdx) => {
   const wrist = landmarks[0];
@@ -73,77 +139,175 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
   const primaryHand = multiHandLandmarks[0];
   const secondaryHand = multiHandLandmarks.length > 1 ? multiHandLandmarks[1] : null;
 
-  const wrist = primaryHand[0];
-  const indexMcp = primaryHand[5];
-  const middleMcp = primaryHand[9];
-  const palmSize = Math.max(dist2D(wrist, middleMcp), 0.05);
-
-  const thumbExt = isThumbExtended(primaryHand);
-  const indexExt = isFingerExtended(primaryHand, 8, 6, 5);
-  const middleExt = isFingerExtended(primaryHand, 12, 10, 9);
-  const ringExt = isFingerExtended(primaryHand, 16, 14, 13);
-  const pinkyExt = isFingerExtended(primaryHand, 20, 18, 17);
-
-  const thumbTip = primaryHand[4];
-  const indexTip = primaryHand[8];
-  const middleTip = primaryHand[12];
-
-  const thumbIndexRatio = dist2D(thumbTip, indexTip) / palmSize;
-  const indexMiddleRatio = dist2D(indexTip, middleTip) / palmSize;
-  const thumbUpward = thumbTip.y < wrist.y - palmSize * 0.25;
-  const thumbDownward = thumbTip.y > wrist.y + palmSize * 0.18;
-  const palmHorizontal = Math.abs(middleTip.x - wrist.x) > Math.abs(middleTip.y - wrist.y) * 1.18;
-  const indexHorizontal = Math.abs(indexTip.x - indexMcp.x) > Math.abs(indexTip.y - indexMcp.y) * 1.18;
+  const h1 = analyzeHandState(primaryHand);
+  const {
+    wrist,
+    palmSize,
+    thumbExt,
+    indexExt,
+    middleExt,
+    ringExt,
+    pinkyExt,
+    thumbIndexRatio,
+    indexMiddleRatio,
+    thumbUpward,
+    thumbDownward,
+    palmHorizontal,
+    palmDownward,
+    indexHorizontal,
+    indexDownward,
+  } = h1;
 
   // Two-hand gestures
   if (secondaryHand) {
-    const secThumbExt = isThumbExtended(secondaryHand);
-    const secIndexExt = isFingerExtended(secondaryHand, 8, 6, 5);
-    const secMiddleExt = isFingerExtended(secondaryHand, 12, 10, 9);
-    const secRingExt = isFingerExtended(secondaryHand, 16, 14, 13);
-    const secPinkyExt = isFingerExtended(secondaryHand, 20, 18, 17);
+    const h2 = analyzeHandState(secondaryHand);
+    const avgPalm = Math.max((palmSize + h2.palmSize) / 2, 0.05);
 
-    const isOneFlat = secIndexExt && secMiddleExt && secRingExt && secPinkyExt;
-    const isOtherThumbUp = thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt;
-    if (isOneFlat && isOtherThumbUp) {
+    // 2h-1. Crossed Index Fingers (X cross) -> না (BdSL)
+    const bothIndexSign =
+      isBdSL &&
+      indexExt && !ringExt && !pinkyExt &&
+      h2.indexExt && !h2.ringExt && !h2.pinkyExt;
+    if (bothIndexSign) {
+      const idxDist = Math.min(
+        dist2D(primaryHand[8], secondaryHand[8]),
+        dist2D(primaryHand[8], secondaryHand[7]),
+        dist2D(primaryHand[8], secondaryHand[6]),
+        dist2D(primaryHand[7], secondaryHand[7]),
+        dist2D(secondaryHand[8], primaryHand[7]),
+        dist2D(secondaryHand[8], primaryHand[6])
+      );
+      const wristsLeftToRight = primaryHand[0].x < secondaryHand[0].x;
+      const crossedHorizontal = wristsLeftToRight
+        ? primaryHand[8].x >= secondaryHand[7].x - avgPalm * 0.2 &&
+          Math.abs(primaryHand[7].y - secondaryHand[7].y) < avgPalm * 1.1
+        : secondaryHand[8].x >= primaryHand[7].x - avgPalm * 0.2 &&
+          Math.abs(primaryHand[7].y - secondaryHand[7].y) < avgPalm * 1.1;
+      const idxCross =
+        segmentsIntersect(primaryHand[5], primaryHand[8], secondaryHand[5], secondaryHand[8]) ||
+        idxDist < avgPalm * 0.9 ||
+        crossedHorizontal;
+      if (idxCross) {
+        return {
+          gesture: 'না',
+          confidence: 0.95,
+          isTwoHand: true,
+          description: 'দুই তর্জনী দিয়ে ক্রস (না)',
+        };
+      }
+      if (!thumbExt && !h2.thumbExt) {
+        return {
+          gesture: 'যাওয়া',
+          confidence: 0.92,
+          isTwoHand: true,
+          description: 'দুই হাতের তর্জনী বা ভি-সাইন (যাওয়া/গমন)',
+        };
+      }
+    }
+
+    // 2h-2. Double Thumbs Up -> হ্যাঁ (BdSL)
+    if (isBdSL && h1.isThumbUp && h2.isThumbUp) {
       return {
-        gesture: isBdSL ? 'চিকিৎসা' : 'HELP',
+        gesture: 'হ্যাঁ',
+        confidence: 0.95,
+        isTwoHand: true,
+        description: 'দুই হাতে থাম্বস-আপ (হ্যাঁ)',
+      };
+    }
+
+    // 2h-3. Open Palm + Thumbs-Up (either hand order) -> সাহায্য (BdSL) / HELP (ASL)
+    if ((h1.isFlat && h2.isThumbUp) || (h2.isFlat && h1.isThumbUp)) {
+      return {
+        gesture: isBdSL ? 'সাহায্য' : 'HELP',
         confidence: 0.96,
         isTwoHand: true,
-        description: isBdSL ? 'হাতের তালু ও থাম্বস-আপ (চিকিৎসা/সাহায্য)' : 'Thumbs-up on flat palm (ASL Help)',
+        description: isBdSL ? 'খোলা তালু ও থাম্বস-আপ (সাহায্য)' : 'Thumbs-up on flat palm (ASL Help)',
       };
     }
 
-    if (
-      indexExt && middleExt && ringExt && pinkyExt &&
-      secIndexExt && secMiddleExt && secRingExt && secPinkyExt
-    ) {
+    // 2h-4. Both Open Palms: joined close (🙏) -> ধন্যবাদ, held apart -> থাকা
+    if (h1.isFlat && h2.isFlat && !h1.isOkPinch && !h2.isOkPinch) {
+      if (isBdSL) {
+        const palmDist = dist2D(primaryHand[9], secondaryHand[9]);
+        if (palmDist < avgPalm * 1.4) {
+          return {
+            gesture: 'ধন্যবাদ',
+            confidence: 0.94,
+            isTwoHand: true,
+            description: 'দুই হাত একসাথে জোড় করা (ধন্যবাদ)',
+          };
+        }
+        return {
+          gesture: 'থাকা',
+          confidence: 0.93,
+          isTwoHand: true,
+          description: 'দুই হাতের তালু খোলা (থাকা/অবস্থান)',
+        };
+      }
       return {
-        gesture: isBdSL ? 'থাকা' : 'MEET NICE',
-        confidence: 0.93,
-        isTwoHand: true,
-        description: isBdSL ? 'দুই হাতের তালু খোলা (থাকা/অবস্থান)' : 'Both hands open gesturing meeting',
-      };
-    }
-
-    if (
-      !thumbExt && indexExt && !ringExt && !pinkyExt &&
-      !secThumbExt && secIndexExt && !secRingExt && !secPinkyExt &&
-      isBdSL
-    ) {
-      return {
-        gesture: 'যাওয়া',
+        gesture: 'MEET NICE',
         confidence: 0.92,
         isTwoHand: true,
-        description: 'দুই হাতের তর্জনী বা ভি-সাইন (যাওয়া/গমন)',
+        description: 'Both hands open gesturing meeting',
       };
     }
 
+    // 2h-5. Double Pinky -> টয়লেট (BdSL)
+    if (isBdSL && h1.isPinkyOnly && h2.isPinkyOnly) {
+      return {
+        gesture: 'টয়লেট',
+        confidence: 0.93,
+        isTwoHand: true,
+        description: 'দুই হাতের কনিষ্ঠা প্রসারিত (টয়লেট)',
+      };
+    }
+
+    // 2h-6. Double Rock/Horns Alert -> বিপদ (BdSL)
+    if (isBdSL && h1.isRock && h2.isRock) {
+      return {
+        gesture: 'বিপদ',
+        confidence: 0.93,
+        isTwoHand: true,
+        description: 'দুই হাতে সতর্ক সাইন (বিপদ)',
+      };
+    }
+
+    // 2h-7. Open Palm + Closed Fist -> দুঃখিত (BdSL)
+    if (isBdSL && ((h1.isFlat && h2.isClosedFist) || (h2.isFlat && h1.isClosedFist))) {
+      return {
+        gesture: 'দুঃখিত',
+        confidence: 0.93,
+        isTwoHand: true,
+        description: 'খোলা তালু ও বন্ধ মুষ্টি (দুঃখিত)',
+      };
+    }
+
+    // 2h-8. Open Palm + Pointing Index -> ওষুধ (BdSL)
+    if (isBdSL && ((h1.isFlat && h2.isIndexOnly) || (h2.isFlat && h1.isIndexOnly))) {
+      return {
+        gesture: 'ওষুধ',
+        confidence: 0.93,
+        isTwoHand: true,
+        description: 'খোলা তালু ও তর্জনী স্পর্শ (ওষুধ)',
+      };
+    }
+
+    // 2h-9. Open Palm + OK Pinch -> খাওয়া (BdSL)
     if (
-      !thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt &&
-      !secThumbExt && !secIndexExt && !secMiddleExt && !secRingExt && !secPinkyExt &&
-      isBdSL
+      isBdSL &&
+      ((h1.isFlat && !h1.isOkPinch && h2.isOkPinch) ||
+        (h2.isFlat && !h2.isOkPinch && h1.isOkPinch))
     ) {
+      return {
+        gesture: 'খাওয়া',
+        confidence: 0.93,
+        isTwoHand: true,
+        description: 'খোলা তালু ও ওকে পিঞ্চ (খাওয়া)',
+      };
+    }
+
+    // 2h-10. Both Closed Fists -> জুতা (BdSL)
+    if (isBdSL && h1.isClosedFist && h2.isClosedFist) {
       return {
         gesture: 'জুতা',
         confidence: 0.92,
@@ -162,8 +326,15 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 2. 4 fingers straight, thumb tucked (horizontal -> ভালো in BdSL, upright -> মা / THANK YOU)
+  // 2. 4 fingers straight, thumb tucked (down -> অসুস্থ, horizontal -> ভালো, upright -> মা / THANK YOU)
   if (!thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
+    if (isBdSL && palmDownward) {
+      return {
+        gesture: 'অসুস্থ',
+        confidence: 0.93,
+        description: '৪ আঙুল নিচের দিকে ঝোলানো (অসুস্থ)',
+      };
+    }
     if (isBdSL && palmHorizontal) {
       return {
         gesture: 'ভালো',
@@ -293,8 +464,15 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 13. Index Only Extended (horizontal -> তুমি in BdSL, upright -> ভাই / WHERE)
+  // 13. Index Only Extended (down -> লাগবে, horizontal -> তুমি, upright -> ভাই / WHERE)
   if (!thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt) {
+    if (isBdSL && indexDownward) {
+      return {
+        gesture: 'লাগবে',
+        confidence: 0.93,
+        description: 'তর্জনী নিচের দিকে নির্দেশ (লাগবে)',
+      };
+    }
     if (isBdSL && indexHorizontal) {
       return {
         gesture: 'তুমি',

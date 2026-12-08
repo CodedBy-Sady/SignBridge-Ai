@@ -2,11 +2,14 @@ import { generateContextualBengaliSentence } from './bengaliNlp/sentenceGenerato
 import { lookupSign } from './bengaliNlp/signDictionary.js';
 
 const BDSL_FAMILY_SET = new Set(['বাবা', 'মা', 'ভাই', 'বোন', 'বৌ', 'চাচা', 'চাচী', 'দাদা/নানা', 'দাদী/নানী', 'দেবর', 'দুলাভাই', 'কন্যা', 'আত্মীয়']);
-const BDSL_MEDICAL_SET = new Set(['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল', 'ডেঙ্গু', 'বাত', 'চোখ ওঠা', 'দংশন', 'এইডস']);
+const BDSL_MEDICAL_SET = new Set(['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'অসুস্থ', 'ব্যান্ডেজ', 'ক্যাপসুল', 'ওষুধ', 'ডেঙ্গু', 'বাত', 'চোখ ওঠা', 'দংশন', 'এইডস']);
 const BDSL_DISEASE_SET = new Set(['বাত', 'ডেঙ্গু', 'চোখ ওঠা', 'দংশন', 'এইডস']);
-const BDSL_MED_SUPPLY_SET = new Set(['ব্যান্ডেজ', 'ক্যাপসুল']);
+const BDSL_MED_SUPPLY_SET = new Set(['ব্যান্ডেজ', 'ক্যাপসুল', 'ওষুধ']);
 const BDSL_FOOD_SET = new Set(['চা', 'আম', 'আলু', 'আনারস', 'আঙ্গুর', 'আপেল', 'বিস্কুট', 'বরই', 'কেক', 'চাল', 'চিনি', 'চিপস', 'চকলেট', 'ডাল']);
-const BDSL_EVERYDAY_SET = new Set(['আমি', 'তুমি', 'কোথায়', 'কেমন', 'ভালো', 'ক্ষুধা', 'খাওয়া', 'থাকা', 'যাওয়া']);
+const BDSL_EVERYDAY_SET = new Set([
+  'আমি', 'তুমি', 'কোথায়', 'কেমন', 'ভালো', 'ক্ষুধা', 'খাওয়া', 'থাকা', 'যাওয়া',
+  'হ্যাঁ', 'না', 'ধন্যবাদ', 'দুঃখিত', 'অসুস্থ', 'টয়লেট', 'সাহায্য', 'বিপদ', 'লাগবে', 'ওষুধ',
+]);
 const BDSL_HONORIFIC_FAMILY = new Set(['বাবা', 'মা', 'চাচা', 'চাচী', 'দাদা/নানা', 'দাদী/নানী', 'দুলাভাই']);
 
 const formatBanglaList = (items) => {
@@ -83,11 +86,34 @@ const buildNaturalBanglaSentence = (rawTokens) => {
   const famPlain = primaryFamily ? `${famPrefix} ${primaryFamily}` : '';
 
   const sentences = [];
+  const hasYes = has('হ্যাঁ');
+  const hasNo = has('না');
+  const hasThanks = has('ধন্যবাদ');
+  const hasSorry = has('দুঃখিত');
+  const hasDanger = has('বিপদ');
+  const hasHelp = has('সাহায্য');
+  const hasToilet = has('টয়লেট');
+  const hasNeed = has('লাগবে');
+
+  // 0. Emergency / Danger Alert (বিপদ)
+  if (hasDanger) {
+    if (primaryFamily) {
+      sentences.push(`${famPlain} বড় বিপদে ${isHonorific ? 'পড়েছেন' : 'পড়েছে'}, দয়া করে দ্রুত সাহায্য করুন!`);
+    } else {
+      sentences.push('সাবধান! আমি বড় বিপদে পড়েছি, দয়া করে দ্রুত আমাকে সাহায্য করুন!');
+    }
+  }
 
   // 1. Greeting & Wellbeing clause (ভালো, কেমন, আমি, তুমি, family)
   const hasGood = has('ভালো');
   const hasHow = has('কেমন');
-  if (hasGood && hasHow) {
+  if (hasNo && hasGood && !hasHow) {
+    sentences.push(
+      primaryFamily
+        ? `না, ${famPlain} এখন তেমন ভালো ${isHonorific ? 'নেই' : 'নেই'}।`
+        : 'না, আমি এখন তেমন ভালো নেই।'
+    );
+  } else if (hasGood && hasHow) {
     if (primaryFamily && !has('আমি')) {
       sentences.push(`${famPlain} ভালো ${isHonorific ? 'আছেন' : 'আছে'}, তুমি কেমন আছো?`);
     } else if (primaryFamily && has('আমি') && meIndex > famIndex) {
@@ -122,12 +148,23 @@ const buildNaturalBanglaSentence = (rawTokens) => {
     }
   }
 
-  // 2. Location / Movement clause (কোথায়, থাকা, যাওয়া)
+  // 1b. Toilet / Washroom request (টয়লেট)
   const hasWhere = has('কোথায়');
   const hasStay = has('থাকা');
   const hasGo = has('যাওয়া');
 
-  if (hasWhere && hasStay) {
+  if (hasToilet) {
+    if (hasWhere) {
+      sentences.push('দয়া করে বলবেন, টয়লেট কোথায় আছে?');
+    } else if (hasGo || hasHelp || hasNeed) {
+      sentences.push('আমাকে একটু টয়লেটে যেতে হবে, দয়া করে পথ দেখিয়ে সাহায্য করবেন কি?');
+    } else {
+      sentences.push('দয়া করে বলবেন, এখান থেকে টয়লেট কোন দিকে?');
+    }
+  }
+
+  // 2. Location / Movement clause (কোথায়, থাকা, যাওয়া) — skip if already handled by টয়লেট
+  if (hasWhere && hasStay && !hasToilet) {
     if (primaryFamily) {
       sentences.push(`${famPlain} কোথায় ${isHonorific ? 'থাকেন' : 'থাকে'}?`);
     } else if (has('আমি') && !has('তুমি')) {
@@ -135,7 +172,7 @@ const buildNaturalBanglaSentence = (rawTokens) => {
     } else {
       sentences.push('তুমি কোথায় থাকো?');
     }
-  } else if (hasWhere && hasGo) {
+  } else if (hasWhere && hasGo && !hasToilet) {
     if (primaryFamily && (!has('তুমি') || isYourFamily)) {
       sentences.push(`${famPlain} কোথায় ${isHonorific ? 'যাচ্ছেন' : 'যাচ্ছে'}?`);
     } else if (has('আমি') && !has('তুমি')) {
@@ -143,7 +180,7 @@ const buildNaturalBanglaSentence = (rawTokens) => {
     } else {
       sentences.push('তুমি কোথায় যাচ্ছো?');
     }
-  } else if (hasWhere) {
+  } else if (hasWhere && !hasToilet) {
     if (others.length > 0) {
       const targetList = formatBanglaList(others);
       sentences.push(
@@ -153,7 +190,7 @@ const buildNaturalBanglaSentence = (rawTokens) => {
       );
     } else if (medical.includes('ডাক্তার')) {
       sentences.push('ডাক্তার এখন কোথায় আছেন?');
-    } else if (medSupplies.length > 0 && !medical.includes('দুর্বল') && !medical.includes('চিকিৎসা')) {
+    } else if (medSupplies.length > 0 && !medical.includes('দুর্বল') && !medical.includes('অসুস্থ') && !medical.includes('চিকিৎসা')) {
       sentences.push(`দয়া করে বলবেন, ${formatBanglaList(medSupplies)} কোথায় আছে?`);
     } else if (food.length > 0 && !has('ক্ষুধা') && !has('খাওয়া')) {
       sentences.push(`দয়া করে বলবেন, ${formatBanglaList(formatFoodItems(food))} কোথায় পাওয়া যাবে?`);
@@ -162,21 +199,25 @@ const buildNaturalBanglaSentence = (rawTokens) => {
     } else {
       sentences.push('তুমি এখন কোথায় আছো?');
     }
-  } else if (hasGo) {
+  } else if (hasGo && !hasToilet) {
     const dest = medical.includes('ডাক্তার')
       ? 'ডাক্তারের কাছে'
       : food.length > 0 && !has('ক্ষুধা') && !has('খাওয়া')
       ? `${formatBanglaList(food)} আনতে`
       : '';
-    if (primaryFamily && !has('তুমি') && !has('আমি')) {
+    if (hasNo && !has('তুমি')) {
+      sentences.push(`না, আমি এখন ${dest ? `${dest} ` : ''}যাচ্ছি না।`);
+    } else if (primaryFamily && !has('তুমি') && !has('আমি')) {
       sentences.push(`${famPlain} ${dest ? `${dest} ` : 'বাইরে '}${isHonorific ? 'যাচ্ছেন' : 'যাচ্ছে'}।`);
     } else if (has('তুমি') && !has('আমি')) {
       sentences.push(`তুমি কি ${dest ? `${dest} ` : 'এখন '}যাচ্ছো?`);
     } else {
       sentences.push(`আমি ${dest ? `${dest} ` : 'এখন '}যাচ্ছি।`);
     }
-  } else if (hasStay) {
-    if (primaryFamily && !has('তুমি') && !has('আমি')) {
+  } else if (hasStay && !hasToilet) {
+    if (hasNo && !has('তুমি')) {
+      sentences.push('না, আমি এখানে থাকব না।');
+    } else if (primaryFamily && !has('তুমি') && !has('আমি')) {
       sentences.push(`${famPlain} আমাদের সাথেই ${isHonorific ? 'থাকছেন' : 'থাকছে'}।`);
     } else if (has('তুমি') && !has('আমি')) {
       sentences.push('তুমি কি এখানেই থাকবে?');
@@ -194,8 +235,10 @@ const buildNaturalBanglaSentence = (rawTokens) => {
 
   if (medical.length > 0 && !handledDoctorEarlier) {
     const hasWeak = medical.includes('দুর্বল');
+    const hasSick = medical.includes('অসুস্থ');
     const hasDoctor = medical.includes('ডাক্তার');
     const hasTreatment = medical.includes('চিকিৎসা');
+    const stateDesc = hasSick && hasWeak ? 'খুব অসুস্থ ও দুর্বল' : hasSick ? 'অসুস্থ' : hasWeak ? 'খুব দুর্বল' : '';
 
     const goodIdx = tokens.indexOf('ভালো');
     const meBoundToGood = has('আমি') && goodIdx !== -1 && Math.abs(meIndex - goodIdx) <= 1;
@@ -222,13 +265,13 @@ const buildNaturalBanglaSentence = (rawTokens) => {
 
     const supplyNote = medSupplies.length > 0 ? ` এবং ${formatBanglaList(medSupplies)}` : '';
 
-    if (hasWeak && hasDoctor && hasTreatment) {
+    if (stateDesc && hasDoctor && hasTreatment) {
       sentences.push(
-        `${medSubjectPlain} খুব দুর্বল বোধ ${medVerb}, জরুরি চিকিৎসা${supplyNote}-এর জন্য দ্রুত একজন ডাক্তার ডাকা প্রয়োজন।`
+        `${medSubjectPlain} ${stateDesc} বোধ ${medVerb}, জরুরি চিকিৎসা${supplyNote}-এর জন্য দ্রুত একজন ডাক্তার ডাকা প্রয়োজন।`
       );
-    } else if (hasWeak && hasDoctor) {
+    } else if (stateDesc && hasDoctor) {
       sentences.push(
-        `${medSubjectPlain} অনেক দুর্বল বোধ ${medVerb}, দয়া করে দ্রুত একজন ডাক্তার ডাকুন${supplyNote ? ` এবং ${formatBanglaList(medSupplies)} এনে দিন` : ''}।`
+        `${medSubjectPlain} অনেক ${stateDesc.replace(/^খুব\s+/, '')} বোধ ${medVerb}, দয়া করে দ্রুত একজন ডাক্তার ডাকুন${supplyNote ? ` এবং ${formatBanglaList(medSupplies)} এনে দিন` : ''}।`
       );
     } else if (diseases.length > 0 && hasDoctor) {
       sentences.push(
@@ -242,26 +285,32 @@ const buildNaturalBanglaSentence = (rawTokens) => {
       sentences.push(`${medSubjectPoss} জরুরি চিকিৎসার জন্য একজন ডাক্তারের সাথে কথা বলা প্রয়োজন।`);
     } else if (diseases.length > 0) {
       sentences.push(
-        `${medSubjectPoss} ${formatBanglaList(diseases)}-এর সমস্যা${hasWeak ? ' এবং শরীর খুব দুর্বল লাগছে' : ' হয়েছে'}, দয়া করে দ্রুত ${supplyNote ? `${formatBanglaList(medSupplies)} ও ` : ''}চিকিৎসার ব্যবস্থা করুন।`
+        `${medSubjectPoss} ${formatBanglaList(diseases)}-এর সমস্যা${stateDesc ? ` ও শরীর ${stateDesc} লাগছে` : ' হয়েছে'}, দয়া করে দ্রুত ${supplyNote ? `${formatBanglaList(medSupplies)} ও ` : ''}চিকিৎসার ব্যবস্থা করুন।`
       );
     } else if (medSupplies.length > 0 && hasTreatment) {
       sentences.push(
         `দয়া করে ${medSubjectPoss} জন্য ${formatBanglaList(medSupplies)} ও জরুরি চিকিৎসার ব্যবস্থা করুন।`
       );
-    } else if (medSupplies.length > 0 && hasWeak) {
+    } else if (medSupplies.length > 0 && stateDesc) {
       sentences.push(
-        `${medSubjectPlain} খুব দুর্বল বোধ ${medVerb}, দয়া করে ${formatBanglaList(medSupplies)} এবং একটু সাহায্য করুন।`
+        `${medSubjectPlain} ${stateDesc} বোধ ${medVerb}, দয়া করে দ্রুত ${formatBanglaList(medSupplies)} এনে দিন।`
       );
     } else if (medSupplies.length > 0 && !hasWhere) {
-      sentences.push(`দয়া করে ${medSubjectPoss} জন্য ${formatBanglaList(medSupplies)} এনে দিন।`);
+      sentences.push(
+        hasNo
+          ? `না, ${medSubjectPoss} এখন ${formatBanglaList(medSupplies)} লাগবে না।`
+          : `${medSubjectPoss} জন্য জরুরি ${formatBanglaList(medSupplies)} ${hasNeed ? 'লাগবে' : 'প্রয়োজন'}।`
+      );
     } else if (hasDoctor) {
       sentences.push(`${medSubjectPoss} জন্য জরুরি একজন ডাক্তার প্রয়োজন।`);
     } else if (hasTreatment) {
       sentences.push(`দয়া করে ${medSubjectPoss} জরুরি চিকিৎসার ব্যবস্থা করুন।`);
-    } else if (hasWeak) {
+    } else if (stateDesc) {
       sentences.push(
         medSubjectPlain === 'তুমি'
-          ? 'তুমি কি দুর্বল বোধ করছো? একটু বিশ্রাম নাও এবং পানি খাও।'
+          ? `তুমি কি ${stateDesc} বোধ করছো? একটু বিশ্রাম নাও এবং প্রয়োজনে ডাক্তার দেখাও।`
+          : hasSick
+          ? `${medSubjectPlain} ${stateDesc} বোধ ${medVerb}, দয়া করে একটু সাহায্য ও বিশ্রামের ব্যবস্থা করুন।`
           : `${medSubjectPlain} খুব দুর্বল বোধ ${medVerb}, দয়া করে একটু সাহায্য করুন।`
       );
     }
@@ -282,7 +331,13 @@ const buildNaturalBanglaSentence = (rawTokens) => {
         ? 'তোমার'
         : 'আমার';
 
-    if (hasHunger) {
+    if (hasNo && !has('তুমি')) {
+      sentences.push(
+        foodDesc.length > 0
+          ? `না, ${foodRecipientPoss} এখন ${formatBanglaList(foodDesc)} খাওয়ার ইচ্ছা নেই।`
+          : `না, ${foodRecipientPoss} এখন খাওয়ার ইচ্ছা নেই।`
+      );
+    } else if (hasHunger) {
       if (has('তুমি') && !has('আমি') && !primaryFamily) {
         sentences.push(
           foodDesc.length > 0
@@ -302,7 +357,11 @@ const buildNaturalBanglaSentence = (rawTokens) => {
       } else if (primaryFamily && (!has('আমি') || famIndex < meIndex)) {
         sentences.push(`${famPlain} ${formatBanglaList(foodDesc)} খেতে ${isHonorific ? 'চাইছেন' : 'চাইছে'}।`);
       } else {
-        sentences.push(`আমি ${formatBanglaList(foodDesc)} খেতে চাই।`);
+        sentences.push(
+          hasNeed
+            ? `আমার এখন ${formatBanglaList(foodDesc)} খাওয়া লাগবে, দয়া করে দিন।`
+            : `আমি ${formatBanglaList(foodDesc)} খেতে চাই।`
+        );
       }
     } else if (hasEat) {
       if (has('তুমি') && !has('আমি') && !primaryFamily) {
@@ -315,22 +374,80 @@ const buildNaturalBanglaSentence = (rawTokens) => {
     } else if (foodDesc.length > 0) {
       const targetRecipient =
         primaryFamily && (!has('আমি') || famIndex < meIndex) ? `${famPossessive} জন্য` : 'আমাকে';
-      sentences.push(`দয়া করে ${targetRecipient} ${formatBanglaList(foodDesc)} দিন।`);
+      sentences.push(
+        hasNeed
+          ? `${foodRecipientPoss} এখন ${formatBanglaList(foodDesc)} লাগবে।`
+          : `দয়া করে ${targetRecipient} ${formatBanglaList(foodDesc)} দিন।`
+      );
     }
   }
 
   // 5. Personal items / Household objects (if not already answered as "... কোথায় আছে?")
   if (others.length > 0 && !hasWhere) {
     const targetRecipient = primaryFamily ? famPossessive : 'আমার';
-    sentences.push(`দয়া করে ${targetRecipient} জন্য ${formatBanglaList(others)} নিয়ে আসুন।`);
+    sentences.push(
+      hasNo
+        ? `না, ${targetRecipient} এখন ${formatBanglaList(others)} লাগবে না।`
+        : hasNeed
+        ? `${targetRecipient} এখন ${formatBanglaList(others)} লাগবে।`
+        : `দয়া করে ${targetRecipient} জন্য ${formatBanglaList(others)} নিয়ে আসুন।`
+    );
   }
 
+  // 6. General Help / Need when not yet covered by emergency/toilet/items/medical
+  if (hasHelp && !hasDanger && !hasToilet && medical.length === 0) {
+    if (sentences.length > 0 && !sentences.some((s) => s.includes('সাহায্য'))) {
+      sentences.push('দয়া করে একটু সাহায্য করুন।');
+    } else if (sentences.length === 0) {
+      sentences.push(
+        primaryFamily
+          ? `${famPossessive} জন্য দয়া করে একটু সাহায্য করুন।`
+          : 'দয়া করে আমাকে একটু সাহায্য করুন।'
+      );
+    }
+  }
+
+  if (sentences.length === 0 && hasNeed) {
+    sentences.push(
+      hasNo
+        ? 'না, আমার আপাতত কিছু লাগবে না।'
+        : 'আমার এখন এটি জরুরি লাগবে, দয়া করে সাহায্য করুন।'
+    );
+  }
+
+  // Wrap apology, affirmative/negative prefix, and thank-you cleanly
   if (sentences.length > 0) {
-    // Combine clauses naturally (use polite comma when appropriate)
-    return sentences.join(' ');
+    let result = sentences.join(' ');
+    if (hasSorry && !result.includes('দুঃখিত')) {
+      result = `আমি দুঃখিত। ${result}`;
+    }
+    if (hasYes && !/^হ্যাঁ/.test(result)) {
+      result = `হ্যাঁ, ${result}`;
+    } else if (hasNo && !/^না/.test(result) && !result.includes('না।') && !result.includes('নেই')) {
+      result = `না, ${result}`;
+    }
+    if (hasThanks && !result.includes('ধন্যবাদ')) {
+      result = `${result.replace(/।$/, '')}, অনেক ধন্যবাদ!`;
+    }
+    return result;
   }
 
-  // Standalone pronouns / family fallbacks
+  // Standalone courteous / affirmative / negative / pronoun fallbacks
+  if (hasSorry && hasThanks) {
+    return 'আমি দুঃখিত, তবুও আপনার সহযোগিতার জন্য অনেক ধন্যবাদ!';
+  }
+  if (hasSorry) {
+    return 'আমি অত্যন্ত দুঃখিত, দয়া করে কিছু মনে করবেন না।';
+  }
+  if (hasThanks) {
+    return hasHelp ? 'সাহায্যের জন্য আপনাকে অনেক ধন্যবাদ!' : 'আপনাকে অনেক ধন্যবাদ!';
+  }
+  if (hasYes) {
+    return 'হ্যাঁ, আমি বুঝতে পেরেছি এবং একমত।';
+  }
+  if (hasNo) {
+    return 'না, আমার এখন এটি প্রয়োজন নেই।';
+  }
   if (primaryFamily && family.length > 1) {
     return `আমি ${famPrefix} ${formatBanglaList(family)}-এর সাথে কথা বলতে চাই।`;
   }

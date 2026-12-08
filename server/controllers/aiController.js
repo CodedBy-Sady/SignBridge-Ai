@@ -34,7 +34,13 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
   const thumbUpward = landmarks[4].y < wrist.y - palmSize * 0.25;
   const thumbDownward = landmarks[4].y > wrist.y + palmSize * 0.18;
   const palmHorizontal = Math.abs(landmarks[12].x - wrist.x) > Math.abs(landmarks[12].y - wrist.y) * 1.18;
+  const palmDownward =
+    landmarks[12].y > wrist.y + palmSize * 0.45 &&
+    Math.abs(landmarks[12].y - wrist.y) > Math.abs(landmarks[12].x - wrist.x) * 1.15;
   const indexHorizontal = Math.abs(landmarks[8].x - landmarks[5].x) > Math.abs(landmarks[8].y - landmarks[5].y) * 1.18;
+  const indexDownward =
+    landmarks[8].y > landmarks[5].y + palmSize * 0.22 &&
+    Math.abs(landmarks[8].y - landmarks[5].y) > Math.abs(landmarks[8].x - landmarks[5].x) * 1.15;
 
   const isBdSL = ['bdsl', 'bn', 'bangla'].includes((lang || 'asl').toLowerCase());
 
@@ -42,6 +48,9 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
     return { gesture: isBdSL ? 'বাবা' : 'HELLO', confidence: 0.95 };
   }
   if (!thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
+    if (isBdSL && palmDownward) {
+      return { gesture: 'অসুস্থ', confidence: 0.93 };
+    }
     if (isBdSL && palmHorizontal) {
       return { gesture: 'ভালো', confidence: 0.93 };
     }
@@ -89,6 +98,9 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
     return { gesture: isBdSL ? 'বিস্কুট' : 'RESTROOM', confidence: 0.91 };
   }
   if (!thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt) {
+    if (isBdSL && indexDownward) {
+      return { gesture: 'লাগবে', confidence: 0.93 };
+    }
     if (isBdSL && indexHorizontal) {
       return { gesture: 'তুমি', confidence: 0.93 };
     }
