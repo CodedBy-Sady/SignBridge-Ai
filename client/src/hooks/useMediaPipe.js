@@ -150,46 +150,51 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
             // Local client classifier for instant zero-lag preview & offline resilience
             const clientPred = classifyLandmarks(multiHands, currentLang);
 
-            // Periodically query backend/Python AI microservice (every 240ms)
-            const shouldProbeBackend =
-              backendOnlineRef.current || now - lastBackendProbeRef.current > 6000;
+            // Two-hand combinations (e.g., থাকা, যাওয়া, জুতা) are detected directly across both hands
+            if (clientPred?.isTwoHand) {
+              handleDetectedPrediction(clientPred.gesture, clientPred.confidence);
+            } else {
+              // Periodically query backend/Python AI microservice (every 240ms)
+              const shouldProbeBackend =
+                backendOnlineRef.current || now - lastBackendProbeRef.current > 6000;
 
-            if (!isAiInFlightRef.current && shouldProbeBackend && now - lastAiCheckRef.current > 240) {
-              lastAiCheckRef.current = now;
-              lastBackendProbeRef.current = now;
-              isAiInFlightRef.current = true;
+              if (!isAiInFlightRef.current && shouldProbeBackend && now - lastAiCheckRef.current > 240) {
+                lastAiCheckRef.current = now;
+                lastBackendProbeRef.current = now;
+                isAiInFlightRef.current = true;
 
-              aiService
-                .classifyCurrentGesture(multiHands[0], currentLang)
-                .then((mlResult) => {
-                  if (!isMounted || langRef.current !== currentLang) return;
+                aiService
+                  .classifyCurrentGesture(multiHands[0], currentLang)
+                  .then((mlResult) => {
+                    if (!isMounted || langRef.current !== currentLang) return;
 
-                  if (mlResult && mlResult.gloss && mlResult.confidence >= 0.55) {
-                    backendOnlineRef.current = true;
-                    handleDetectedPrediction(mlResult.gloss, mlResult.confidence);
-                  } else {
-                    if (mlResult === null) {
-                      backendOnlineRef.current = false;
-                    }
-                    if (clientPred) {
-                      handleDetectedPrediction(clientPred.gesture, clientPred.confidence);
+                    if (mlResult && mlResult.gloss && mlResult.confidence >= 0.55) {
+                      backendOnlineRef.current = true;
+                      handleDetectedPrediction(mlResult.gloss, mlResult.confidence);
                     } else {
-                      handleDetectedPrediction(null, 0);
+                      if (mlResult === null) {
+                        backendOnlineRef.current = false;
+                      }
+                      if (clientPred) {
+                        handleDetectedPrediction(clientPred.gesture, clientPred.confidence);
+                      } else {
+                        handleDetectedPrediction(null, 0);
+                      }
                     }
-                  }
-                })
-                .catch(() => {
-                  backendOnlineRef.current = false;
-                })
-                .finally(() => {
-                  isAiInFlightRef.current = false;
-                });
-            } else if (!backendOnlineRef.current || clientPred) {
-              // Instant live tracking via unified client classifier (respecting currentLang!)
-              if (clientPred) {
-                handleDetectedPrediction(clientPred.gesture, clientPred.confidence);
-              } else if (!backendOnlineRef.current) {
-                handleDetectedPrediction(null, 0);
+                  })
+                  .catch(() => {
+                    backendOnlineRef.current = false;
+                  })
+                  .finally(() => {
+                    isAiInFlightRef.current = false;
+                  });
+              } else if (!backendOnlineRef.current || clientPred) {
+                // Instant live tracking via unified client classifier (respecting currentLang!)
+                if (clientPred) {
+                  handleDetectedPrediction(clientPred.gesture, clientPred.confidence);
+                } else if (!backendOnlineRef.current) {
+                  handleDetectedPrediction(null, 0);
+                }
               }
             }
           } else {

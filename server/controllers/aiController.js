@@ -32,6 +32,9 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
   const thumbIndexRatio = dist2d(landmarks[4], landmarks[8]) / palmSize;
   const indexMiddleRatio = dist2d(landmarks[8], landmarks[12]) / palmSize;
   const thumbUpward = landmarks[4].y < wrist.y - palmSize * 0.25;
+  const thumbDownward = landmarks[4].y > wrist.y + palmSize * 0.18;
+  const palmHorizontal = Math.abs(landmarks[12].x - wrist.x) > Math.abs(landmarks[12].y - wrist.y) * 1.18;
+  const indexHorizontal = Math.abs(landmarks[8].x - landmarks[5].x) > Math.abs(landmarks[8].y - landmarks[5].y) * 1.18;
 
   const isBdSL = ['bdsl', 'bn', 'bangla'].includes((lang || 'asl').toLowerCase());
 
@@ -39,6 +42,9 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
     return { gesture: isBdSL ? 'বাবা' : 'HELLO', confidence: 0.95 };
   }
   if (!thumbExt && indexExt && middleExt && ringExt && pinkyExt) {
+    if (isBdSL && palmHorizontal) {
+      return { gesture: 'ভালো', confidence: 0.93 };
+    }
     return { gesture: isBdSL ? 'মা' : 'THANK YOU', confidence: 0.94 };
   }
   if (thumbIndexRatio < 0.36 && middleExt && ringExt && pinkyExt) {
@@ -47,28 +53,45 @@ function classifyLandmarksGeometricFallback(landmarks, lang = 'asl') {
   if (thumbExt && indexExt && !middleExt && !ringExt && pinkyExt) {
     return { gesture: isBdSL ? 'চিকিৎসা' : 'I LOVE YOU', confidence: 0.96 };
   }
+  if (!thumbExt && indexExt && !middleExt && !ringExt && pinkyExt && isBdSL) {
+    return { gesture: 'কেমন', confidence: 0.93 };
+  }
   if (thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
     return { gesture: isBdSL ? 'চা' : 'DOCTOR', confidence: 0.94 };
   }
   if (!thumbExt && indexExt && middleExt && ringExt && !pinkyExt) {
     return { gesture: isBdSL ? 'ব্যান্ডেজ' : 'WATER', confidence: 0.93 };
   }
+  if (thumbExt && indexExt && middleExt && !ringExt && !pinkyExt && thumbIndexRatio >= 0.45 && isBdSL) {
+    return { gesture: 'আমি', confidence: 0.93 };
+  }
   if (thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt && thumbIndexRatio > 0.65) {
     return { gesture: isBdSL ? 'ক্যাপসুল' : 'PLEASE', confidence: 0.92 };
   }
   if (!thumbExt && indexExt && middleExt && !ringExt && !pinkyExt && indexMiddleRatio > 0.28) {
+    if (isBdSL && palmHorizontal) {
+      return { gesture: 'কোথায়', confidence: 0.92 };
+    }
     return { gesture: isBdSL ? 'বোন' : 'PEACE', confidence: 0.93 };
   }
   if (indexExt && middleExt && !ringExt && !pinkyExt && thumbIndexRatio < 0.42) {
     return { gesture: isBdSL ? 'বাত' : 'NO', confidence: 0.90 };
   }
-  if (thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt && thumbUpward) {
-    return { gesture: isBdSL ? 'ডাক্তার' : 'HELP', confidence: 0.94 };
+  if (thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt) {
+    if (thumbUpward) {
+      return { gesture: isBdSL ? 'ডাক্তার' : 'HELP', confidence: 0.94 };
+    }
+    if (isBdSL && thumbDownward) {
+      return { gesture: 'ক্ষুধা', confidence: 0.93 };
+    }
   }
   if (!thumbExt && !indexExt && !middleExt && !ringExt && pinkyExt) {
     return { gesture: isBdSL ? 'বিস্কুট' : 'RESTROOM', confidence: 0.91 };
   }
   if (!thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt) {
+    if (isBdSL && indexHorizontal) {
+      return { gesture: 'তুমি', confidence: 0.93 };
+    }
     return { gesture: isBdSL ? 'ভাই' : 'WHERE', confidence: 0.92 };
   }
   if (!thumbExt && !indexExt && !middleExt && !ringExt && !pinkyExt) {
