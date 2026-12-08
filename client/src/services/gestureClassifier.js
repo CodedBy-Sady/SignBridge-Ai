@@ -403,12 +403,12 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
     };
   }
 
-  // 8. L-shape (Thumb + Index extended wide)
-  if (thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt && thumbIndexRatio > 0.65) {
+  // 8. L-shape (Thumb + Index extended wide) -> ASL PLEASE only (removed from BdSL to avoid conflict)
+  if (!isBdSL && thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt && thumbIndexRatio > 0.65) {
     return {
-      gesture: isBdSL ? 'ক্যাপসুল' : 'PLEASE',
+      gesture: 'PLEASE',
       confidence: 0.92,
-      description: isBdSL ? 'এল-আকৃতি (ক্যাপসুল)' : 'L-hand open thumb & index (Please)',
+      description: 'L-hand open thumb & index (Please)',
     };
   }
 
@@ -465,7 +465,8 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
   }
 
   // 13. Index Only Extended (down -> লাগবে, horizontal -> তুমি, upright -> ভাই / WHERE)
-  if (!thumbExt && indexExt && !middleExt && !ringExt && !pinkyExt) {
+  // In BdSL, tolerate slightly relaxed thumb since ক্যাপসুল L-shape is disabled
+  if ((isBdSL || !thumbExt) && indexExt && !middleExt && !ringExt && !pinkyExt) {
     if (isBdSL && indexDownward) {
       return {
         gesture: 'লাগবে',
@@ -501,13 +502,15 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
 
 /**
  * Time-based Temporal Gesture Stabilizer
- * Requires a gesture to remain consistently active for `holdMs` (default 650ms)
- * regardless of frame rate or API polling interval, with a `cooldownMs` debounce.
+ * Requires a gesture to remain consistently active for `holdMs` (default 1350ms)
+ * so hand-movement transitions never add accidental tokens, plus a post-capture
+ * `transitionCooldownMs` settle window (default 950ms) before starting the next sign.
  */
 export class GestureStabilizer {
-  constructor(holdMs = 650, cooldownMs = 1500) {
+  constructor(holdMs = 1350, cooldownMs = 2400, transitionCooldownMs = 950) {
     this.holdMs = holdMs;
     this.cooldownMs = cooldownMs;
+    this.transitionCooldownMs = transitionCooldownMs;
     this.currentGesture = null;
     this.gestureStartTime = 0;
     this.lastTriggerTime = 0;
@@ -520,6 +523,13 @@ export class GestureStabilizer {
     if (!gesture) {
       this.currentGesture = null;
       this.gestureStartTime = 0;
+      return null;
+    }
+
+    // Pause capture timer right after any token is added so user can transition hands calmly
+    if (this.lastTriggerTime > 0 && now - this.lastTriggerTime < this.transitionCooldownMs) {
+      this.currentGesture = gesture;
+      this.gestureStartTime = now;
       return null;
     }
 
