@@ -181,8 +181,8 @@ export const DeafSignPanel = ({
     setIsReconstructing(true);
     setStatusText(
       signMode === 'bdsl'
-        ? 'জেমিনি এআই দিয়ে পূর্ণাঙ্গ বাংলা বাক্য তৈরি হচ্ছে...'
-        : 'Reconstructing natural sentence via Gemini AI...'
+        ? 'পূর্ণাঙ্গ বাংলা বাক্য তৈরি হচ্ছে...'
+        : 'Reconstructing natural sentence...'
     );
 
     try {
@@ -615,22 +615,30 @@ export const DeafSignPanel = ({
                 type="button"
                 onClick={handleReconstruct}
                 disabled={capturedTokens.length === 0 || isReconstructing}
-                className={`w-full mt-3 py-2.5 px-3 rounded-xl text-white text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-40 ${
-                  signMode === 'bdsl' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-slate-900 hover:bg-slate-800'
+                className={`relative overflow-hidden group w-full mt-3 py-3 px-4 rounded-xl text-white text-xs sm:text-[13px] font-extrabold tracking-wide shadow-md transition-all duration-300 flex items-center justify-center gap-2 enabled:hover:-translate-y-0.5 enabled:hover:shadow-lg enabled:active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed ${
+                  signMode === 'bdsl'
+                    ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 enabled:hover:shadow-emerald-500/30 border border-emerald-400/30'
+                    : 'bg-gradient-to-r from-slate-800 via-brand-700 to-slate-900 enabled:hover:shadow-brand-500/25 border border-brand-400/20'
                 }`}
               >
+                {capturedTokens.length > 0 && !isReconstructing && (
+                  <span
+                    aria-hidden="true"
+                    className="animate-btn-shimmer pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                  />
+                )}
                 {isReconstructing ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>
-                      {signMode === 'bdsl' ? 'Gemini AI দিয়ে বাংলা বাক্য তৈরি হচ্ছে...' : t.live.reconstructingBtn}
+                    <Loader2 className="relative z-10 w-4 h-4 animate-spin" />
+                    <span className="relative z-10">
+                      {signMode === 'bdsl' ? 'পূর্ণাঙ্গ বাংলা বাক্য তৈরি হচ্ছে...' : t.live.reconstructingBtn}
                     </span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                    <span>
-                      {signMode === 'bdsl' ? 'Gemini AI দিয়ে পূর্ণাঙ্গ বাংলা বাক্য তৈরি করুন' : t.live.reconstructBtn}
+                    <Sparkles className="relative z-10 w-4 h-4 text-amber-300 transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" />
+                    <span className="relative z-10">
+                      {signMode === 'bdsl' ? 'পূর্ণাঙ্গ বাংলা বাক্য তৈরি করুন' : t.live.reconstructBtn}
                     </span>
                   </>
                 )}
