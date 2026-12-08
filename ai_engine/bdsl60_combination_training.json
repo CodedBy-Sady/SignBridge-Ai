@@ -1,0 +1,1057 @@
+{
+  "dataset": "BDSLW60 (arXiv:2402.08635)",
+  "trainingType": "rule_and_knowledge_based_local_nlp",
+  "note": "Knowledge-based sentence generation training/evaluation reference; recognition model weights are unchanged.",
+  "totalClasses": 60,
+  "knowledgeBaseStats": {
+    "twoSignCount": 30,
+    "threeSignCount": 10,
+    "fourSignCount": 5,
+    "fiveSignCount": 3,
+    "longerCount": 2,
+    "totalCombinations": 50,
+    "mixedCategoryCount": 24
+  },
+  "relationshipGraphStats": {
+    "totalNodes": 60,
+    "totalEdges": 710,
+    "categoriesCovered": [
+      "family",
+      "food",
+      "items",
+      "household",
+      "medical"
+    ]
+  },
+  "totalTrainingExamples": 50,
+  "combinations": [
+    {
+      "testCaseId": "TC_001",
+      "comboId": "C2_001",
+      "inputSignIds": [
+        "W360",
+        "W358"
+      ],
+      "inputLabels": [
+        "দুর্বল",
+        "ডাক্তার"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Condition + Professional",
+      "expectedMeaning": "Speaker feels weak and wants to consult a doctor.",
+      "bestBengaliSentence": "আমি খুব দুর্বল অনুভব করছি। আমি একজন ডাক্তার দেখাতে চাই।",
+      "alternativeBengaliSentence": "আমার শরীর খুব দুর্বল লাগছে, একজন ডাক্তারের সাথে কথা বলতে চাই।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_002",
+      "comboId": "C2_002",
+      "inputSignIds": [
+        "W360",
+        "W355"
+      ],
+      "inputLabels": [
+        "দুর্বল",
+        "চিকিৎসা"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Condition + Action",
+      "expectedMeaning": "Speaker feels weak and needs medical treatment.",
+      "bestBengaliSentence": "আমি খুব দুর্বল অনুভব করছি। আমার চিকিৎসা প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার শরীর দুর্বল লাগছে, একটু চিকিৎসা দরকার।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_003",
+      "comboId": "C2_003",
+      "inputSignIds": [
+        "W358",
+        "W355"
+      ],
+      "inputLabels": [
+        "ডাক্তার",
+        "চিকিৎসা"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Professional + Action",
+      "expectedMeaning": "Speaker needs a doctor for medical treatment.",
+      "bestBengaliSentence": "আমার চিকিৎসার জন্য একজন ডাক্তারের পরামর্শ প্রয়োজন।",
+      "alternativeBengaliSentence": "আমি চিকিৎসা নেওয়ার জন্য একজন ডাক্তার দেখাতে চাই।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_004",
+      "comboId": "C2_004",
+      "inputSignIds": [
+        "W359",
+        "W353"
+      ],
+      "inputLabels": [
+        "দংশন",
+        "ব্যান্ডেজ"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Condition + Medical Supply",
+      "expectedMeaning": "Speaker suffered a bite wound and needs a bandage.",
+      "bestBengaliSentence": "আমার কোনো কিছুর দংশনে আঘাত লেগেছে। আমার একটি ব্যান্ডেজ প্রয়োজন।",
+      "alternativeBengaliSentence": "দংশনের ক্ষতস্থানে বাঁধার জন্য একটি ব্যান্ডেজ দরকার।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_005",
+      "comboId": "C2_005",
+      "inputSignIds": [
+        "W357",
+        "W358"
+      ],
+      "inputLabels": [
+        "ডেঙ্গু",
+        "ডাক্তার"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Condition + Professional",
+      "expectedMeaning": "Speaker has dengue fever and needs to see a doctor quickly.",
+      "bestBengaliSentence": "আমার ডেঙ্গু জ্বর হয়েছে। আমি দ্রুত একজন ডাক্তার দেখাতে চাই।",
+      "alternativeBengaliSentence": "ডেঙ্গু জ্বরের জন্য দ্রুত একজন ডাক্তারের পরামর্শ প্রয়োজন।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_006",
+      "comboId": "C2_006",
+      "inputSignIds": [
+        "W352",
+        "W354"
+      ],
+      "inputLabels": [
+        "বাত",
+        "ক্যাপসুল"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Condition + Medical Supply",
+      "expectedMeaning": "Speaker has arthritis pain and needs a capsule.",
+      "bestBengaliSentence": "আমার বাতের ব্যথা হচ্ছে। আমার একটি ক্যাপসুল প্রয়োজন।",
+      "alternativeBengaliSentence": "বাতের ব্যথার জন্য আমার ওষুধের ক্যাপসুল দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_007",
+      "comboId": "C2_007",
+      "inputSignIds": [
+        "W356",
+        "W358"
+      ],
+      "inputLabels": [
+        "চোখ ওঠা",
+        "ডাক্তার"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Condition + Professional",
+      "expectedMeaning": "Speaker has conjunctivitis and wants to see a doctor.",
+      "bestBengaliSentence": "আমার চোখ ওঠার সমস্যা হয়েছে। আমি একজন ডাক্তার দেখাতে চাই।",
+      "alternativeBengaliSentence": "চোখের সমস্যার জন্য একজন ডাক্তারের পরামর্শ প্রয়োজন।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_008",
+      "comboId": "C2_008",
+      "inputSignIds": [
+        "W358",
+        "W354"
+      ],
+      "inputLabels": [
+        "ডাক্তার",
+        "ক্যাপসুল"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Professional + Medical Supply",
+      "expectedMeaning": "Speaker wants to consult a doctor about taking a capsule.",
+      "bestBengaliSentence": "একটি ক্যাপসুল নেওয়ার বিষয়ে আমি একজন ডাক্তারের সাথে পরামর্শ করতে চাই।",
+      "alternativeBengaliSentence": "ক্যাপসুল ওষুধের ব্যাপারে ডাক্তারের সাথে কথা বলতে চাই।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_009",
+      "comboId": "C2_009",
+      "inputSignIds": [
+        "W355",
+        "W353"
+      ],
+      "inputLabels": [
+        "চিকিৎসা",
+        "ব্যান্ডেজ"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Action + Medical Supply",
+      "expectedMeaning": "Speaker needs treatment and a bandage.",
+      "bestBengaliSentence": "আমার চিকিৎসা এবং একটি ব্যান্ডেজ প্রয়োজন।",
+      "alternativeBengaliSentence": "প্রাথমিক চিকিৎসার জন্য একটি ব্যান্ডেজ দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_010",
+      "comboId": "C2_010",
+      "inputSignIds": [
+        "W360",
+        "W353"
+      ],
+      "inputLabels": [
+        "দুর্বল",
+        "ব্যান্ডেজ"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Symptom + Medical Supply",
+      "expectedMeaning": "Speaker feels weak and needs a bandage (no unsupported injury assumed).",
+      "bestBengaliSentence": "আমি খুব দুর্বল অনুভব করছি। আমার একটি ব্যান্ডেজ প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার শরীর দুর্বল লাগছে এবং একটি ব্যান্ডেজ দরকার।",
+      "confidenceScore": 0.84,
+      "ambiguityStatus": "partial",
+      "notes": "Conservative meaning: does not invent an unstated injury."
+    },
+    {
+      "testCaseId": "TC_011",
+      "comboId": "C2_011",
+      "inputSignIds": [
+        "W1",
+        "W357"
+      ],
+      "inputLabels": [
+        "বাবা",
+        "ডেঙ্গু"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Condition",
+      "expectedMeaning": "Father has dengue fever.",
+      "bestBengaliSentence": "আমার বাবার ডেঙ্গু জ্বর হয়েছে।",
+      "alternativeBengaliSentence": "আমার বাবা ডেঙ্গু জ্বরে আক্রান্ত হয়েছেন।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_012",
+      "comboId": "C2_012",
+      "inputSignIds": [
+        "W20",
+        "W360"
+      ],
+      "inputLabels": [
+        "মা",
+        "দুর্বল"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Symptom",
+      "expectedMeaning": "Mother is feeling very weak.",
+      "bestBengaliSentence": "আমার মা খুব দুর্বল অনুভব করছেন।",
+      "alternativeBengaliSentence": "আমার মায়ের শরীর আজ খুব দুর্বল লাগছে।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_013",
+      "comboId": "C2_013",
+      "inputSignIds": [
+        "W8",
+        "W352"
+      ],
+      "inputLabels": [
+        "দাদা/নানা",
+        "বাত"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Condition",
+      "expectedMeaning": "Grandfather is having arthritis pain.",
+      "bestBengaliSentence": "আমার দাদা-নানার বাতের ব্যথা হচ্ছে।",
+      "alternativeBengaliSentence": "আমার দাদা-নানা বাতের ব্যথায় কষ্ট পাচ্ছেন।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_014",
+      "comboId": "C2_014",
+      "inputSignIds": [
+        "W19",
+        "W358"
+      ],
+      "inputLabels": [
+        "কন্যা",
+        "ডাক্তার"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Professional",
+      "expectedMeaning": "Daughter needs to see a doctor.",
+      "bestBengaliSentence": "আমার মেয়ের জন্য একজন ডাক্তার দেখানো প্রয়োজন।",
+      "alternativeBengaliSentence": "আমি আমার মেয়েকে ডাক্তারের কাছে নিয়ে যেতে চাই।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_015",
+      "comboId": "C2_015",
+      "inputSignIds": [
+        "W20",
+        "W45"
+      ],
+      "inputLabels": [
+        "মা",
+        "চা"
+      ],
+      "semanticCategory": "mixed:family+food",
+      "relationshipDescription": "Subject + Drink",
+      "expectedMeaning": "Tea is needed for Mother.",
+      "bestBengaliSentence": "আমার মায়ের জন্য এক কাপ চা প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার মা এক কাপ চা পান করতে চান।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_016",
+      "comboId": "C2_016",
+      "inputSignIds": [
+        "W1",
+        "W45"
+      ],
+      "inputLabels": [
+        "বাবা",
+        "চা"
+      ],
+      "semanticCategory": "mixed:family+food",
+      "relationshipDescription": "Subject + Drink",
+      "expectedMeaning": "Tea is needed for Father.",
+      "bestBengaliSentence": "আমার বাবার জন্য এক কাপ চা প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার বাবা এক কাপ চা পান করতে চান।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_017",
+      "comboId": "C2_017",
+      "inputSignIds": [
+        "W4",
+        "W49"
+      ],
+      "inputLabels": [
+        "বোন",
+        "চকলেট"
+      ],
+      "semanticCategory": "mixed:family+food",
+      "relationshipDescription": "Subject + Snack",
+      "expectedMeaning": "Chocolate is needed for Sister.",
+      "bestBengaliSentence": "আমার বোনের জন্য একটি চকলেট প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার বোন চকলেট খেতে চায়।",
+      "confidenceScore": 0.93,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_018",
+      "comboId": "C2_018",
+      "inputSignIds": [
+        "W1",
+        "W95"
+      ],
+      "inputLabels": [
+        "বাবা",
+        "চশমা"
+      ],
+      "semanticCategory": "mixed:family+items",
+      "relationshipDescription": "Subject + Wearable",
+      "expectedMeaning": "Father needs spectacles (conservative neutral interpretation).",
+      "bestBengaliSentence": "আমার বাবার চশমা প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার বাবার চশমা কোথায়?",
+      "confidenceScore": 0.88,
+      "ambiguityStatus": "ambiguous",
+      "notes": "Could mean Father needs glasses or asking where they are; neutral need phrasing selected."
+    },
+    {
+      "testCaseId": "TC_019",
+      "comboId": "C2_019",
+      "inputSignIds": [
+        "W9",
+        "W93"
+      ],
+      "inputLabels": [
+        "দাদী/নানী",
+        "চাদর"
+      ],
+      "semanticCategory": "mixed:family+items",
+      "relationshipDescription": "Subject + Wearable",
+      "expectedMeaning": "Grandmother needs a shawl.",
+      "bestBengaliSentence": "আমার দাদী-নানীর একটি চাদর প্রয়োজন।",
+      "alternativeBengaliSentence": "দাদী-নানীকে একটি চাদর দিন।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_020",
+      "comboId": "C2_020",
+      "inputSignIds": [
+        "W3",
+        "W111"
+      ],
+      "inputLabels": [
+        "ভাই",
+        "জমজ"
+      ],
+      "semanticCategory": "mixed:family+items",
+      "relationshipDescription": "Subject + Descriptor",
+      "expectedMeaning": "Brothers are twins.",
+      "bestBengaliSentence": "আমার ভাই জমজ।",
+      "alternativeBengaliSentence": "আমার দুই ভাই জমজ।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_021",
+      "comboId": "C2_021",
+      "inputSignIds": [
+        "W1",
+        "W10"
+      ],
+      "inputLabels": [
+        "বাবা",
+        "দায়িত্ব"
+      ],
+      "semanticCategory": "family",
+      "relationshipDescription": "Subject + Abstract Concept",
+      "expectedMeaning": "Speaker has responsibility toward Father.",
+      "bestBengaliSentence": "আমার বাবার প্রতি আমার দায়িত্ব রয়েছে।",
+      "alternativeBengaliSentence": "বাবার দেখাশোনার দায়িত্ব আমার।",
+      "confidenceScore": 0.92,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_022",
+      "comboId": "C2_022",
+      "inputSignIds": [
+        "W41",
+        "W44"
+      ],
+      "inputLabels": [
+        "আপেল",
+        "কেক"
+      ],
+      "semanticCategory": "food",
+      "relationshipDescription": "Fruit + Snack",
+      "expectedMeaning": "Speaker wants to eat an apple and a piece of cake.",
+      "bestBengaliSentence": "আমি একটি আপেল এবং এক টুকরো কেক খেতে চাই।",
+      "alternativeBengaliSentence": "আমাকে একটি আপেল ও এক টুকরো কেক দিন।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_023",
+      "comboId": "C2_023",
+      "inputSignIds": [
+        "W45",
+        "W42"
+      ],
+      "inputLabels": [
+        "চা",
+        "বিস্কুট"
+      ],
+      "semanticCategory": "food",
+      "relationshipDescription": "Drink + Snack",
+      "expectedMeaning": "Speaker wants to eat biscuits and drink tea.",
+      "bestBengaliSentence": "আমি বিস্কুট খেতে এবং এক কাপ চা পান করতে চাই।",
+      "alternativeBengaliSentence": "আমাকে এক কাপ চা ও কিছু বিস্কুট দিন।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_024",
+      "comboId": "C2_024",
+      "inputSignIds": [
+        "W45",
+        "W47"
+      ],
+      "inputLabels": [
+        "চা",
+        "চিনি"
+      ],
+      "semanticCategory": "food",
+      "relationshipDescription": "Drink + Ingredient",
+      "expectedMeaning": "Speaker wants tea and needs a little sugar.",
+      "bestBengaliSentence": "আমি এক কাপ চা পান করতে চাই। আমার একটু চিনি প্রয়োজন।",
+      "alternativeBengaliSentence": "চায়ের জন্য একটু চিনি দরকার।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_025",
+      "comboId": "C2_025",
+      "inputSignIds": [
+        "W46",
+        "W50"
+      ],
+      "inputLabels": [
+        "চাল",
+        "ডাল"
+      ],
+      "semanticCategory": "food",
+      "relationshipDescription": "Staple + Staple",
+      "expectedMeaning": "Speaker needs rice and lentils.",
+      "bestBengaliSentence": "আমার চাল এবং ডাল প্রয়োজন।",
+      "alternativeBengaliSentence": "রান্নার জন্য চাল ও ডাল দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_026",
+      "comboId": "C2_026",
+      "inputSignIds": [
+        "W215",
+        "W213"
+      ],
+      "inputLabels": [
+        "এসি",
+        "টিউবলাইট"
+      ],
+      "semanticCategory": "household",
+      "relationshipDescription": "Appliance + Appliance",
+      "expectedMeaning": "Tubelight and AC need to be turned on.",
+      "bestBengaliSentence": "টিউবলাইট এবং এসি চালানো প্রয়োজন।",
+      "alternativeBengaliSentence": "অনুগ্রহ করে ঘরের এসি ও টিউবলাইট চালু করুন।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_027",
+      "comboId": "C2_027",
+      "inputSignIds": [
+        "W94",
+        "W218"
+      ],
+      "inputLabels": [
+        "চিরুনি",
+        "আয়না"
+      ],
+      "semanticCategory": "mixed:items+household",
+      "relationshipDescription": "Grooming + Household Item",
+      "expectedMeaning": "Speaker needs a comb and a mirror.",
+      "bestBengaliSentence": "আমার একটি চিরুনি এবং একটি আয়না প্রয়োজন।",
+      "alternativeBengaliSentence": "চুল আঁচড়ানোর জন্য চিরুনি ও আয়না দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_028",
+      "comboId": "C2_028",
+      "inputSignIds": [
+        "W212",
+        "W112"
+      ],
+      "inputLabels": [
+        "টি-শার্ট",
+        "জুতা"
+      ],
+      "semanticCategory": "mixed:household+items",
+      "relationshipDescription": "Clothing + Footwear",
+      "expectedMeaning": "Speaker needs a T-shirt and a pair of shoes.",
+      "bestBengaliSentence": "আমার একটি টি-শার্ট এবং এক জোড়া জুতা প্রয়োজন।",
+      "alternativeBengaliSentence": "বাইরে যাওয়ার জন্য টি-শার্ট ও জুতা দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_029",
+      "comboId": "C2_029",
+      "inputSignIds": [
+        "W100",
+        "W99"
+      ],
+      "inputLabels": [
+        "দেনাদার",
+        "তথ্য"
+      ],
+      "semanticCategory": "items",
+      "relationshipDescription": "Person Role + Abstract Concept",
+      "expectedMeaning": "Speaker needs information about the debtor.",
+      "bestBengaliSentence": "আমার দেনাদারের তথ্য প্রয়োজন।",
+      "alternativeBengaliSentence": "দেনাদারের বিস্তারিত তথ্য জানা দরকার।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_030",
+      "comboId": "C2_030",
+      "inputSignIds": [
+        "W216",
+        "W215"
+      ],
+      "inputLabels": [
+        "অ্যাপার্টমেন্ট",
+        "এসি"
+      ],
+      "semanticCategory": "household",
+      "relationshipDescription": "Place + Appliance",
+      "expectedMeaning": "Air conditioner is needed in the apartment.",
+      "bestBengaliSentence": "অ্যাপার্টমেন্ট-এ এসি প্রয়োজন।",
+      "alternativeBengaliSentence": "আমাদের অ্যাপার্টমেন্টে এসি চালু করা দরকার।",
+      "confidenceScore": 0.93,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_031",
+      "comboId": "C3_001",
+      "inputSignIds": [
+        "W360",
+        "W358",
+        "W355"
+      ],
+      "inputLabels": [
+        "দুর্বল",
+        "ডাক্তার",
+        "চিকিৎসা"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Symptom + Professional + Action",
+      "expectedMeaning": "Speaker feels weak and needs a doctor consultation for treatment.",
+      "bestBengaliSentence": "আমি খুব দুর্বল অনুভব করছি। আমার চিকিৎসার জন্য একজন ডাক্তারের পরামর্শ প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার শরীর খুব দুর্বল লাগছে, চিকিৎসার জন্য ডাক্তার দেখাতে চাই।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_032",
+      "comboId": "C3_002",
+      "inputSignIds": [
+        "W1",
+        "W357",
+        "W358"
+      ],
+      "inputLabels": [
+        "বাবা",
+        "ডেঙ্গু",
+        "ডাক্তার"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Severe Condition + Professional",
+      "expectedMeaning": "Father has dengue fever and needs to see a doctor quickly.",
+      "bestBengaliSentence": "আমার বাবার ডেঙ্গু জ্বর হয়েছে। আমার বাবার জন্য দ্রুত একজন ডাক্তার দেখানো প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার বাবা ডেঙ্গু জ্বরে আক্রান্ত, দ্রুত ডাক্তারের পরামর্শ দরকার।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_033",
+      "comboId": "C3_003",
+      "inputSignIds": [
+        "W358",
+        "W355",
+        "W354"
+      ],
+      "inputLabels": [
+        "ডাক্তার",
+        "চিকিৎসা",
+        "ক্যাপসুল"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Professional + Action + Medical Supply",
+      "expectedMeaning": "Speaker needs a doctor consultation for treatment and a capsule.",
+      "bestBengaliSentence": "আমার চিকিৎসার জন্য একজন ডাক্তারের পরামর্শ এবং একটি ক্যাপসুল প্রয়োজন।",
+      "alternativeBengaliSentence": "চিকিৎসার জন্য ডাক্তার দেখানো এবং ওষুধের ক্যাপসুল দরকার।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_034",
+      "comboId": "C3_004",
+      "inputSignIds": [
+        "W8",
+        "W352",
+        "W354"
+      ],
+      "inputLabels": [
+        "দাদা/নানা",
+        "বাত",
+        "ক্যাপসুল"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Condition + Medical Supply",
+      "expectedMeaning": "Grandfather has arthritis pain and needs a capsule.",
+      "bestBengaliSentence": "আমার দাদা-নানার বাতের ব্যথা হচ্ছে। আমার দাদা-নানার একটি ক্যাপসুল প্রয়োজন।",
+      "alternativeBengaliSentence": "দাদা-নানার বাতের ব্যথার জন্য একটি ক্যাপসুল দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_035",
+      "comboId": "C3_005",
+      "inputSignIds": [
+        "W20",
+        "W45",
+        "W44"
+      ],
+      "inputLabels": [
+        "মা",
+        "চা",
+        "কেক"
+      ],
+      "semanticCategory": "mixed:family+food",
+      "relationshipDescription": "Subject + Drink + Snack",
+      "expectedMeaning": "Tea and a piece of cake are needed for Mother.",
+      "bestBengaliSentence": "আমার মায়ের জন্য এক কাপ চা এবং এক টুকরো কেক প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার মা এক কাপ চা ও কেক খেতে চান।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_036",
+      "comboId": "C3_006",
+      "inputSignIds": [
+        "W41",
+        "W44",
+        "W45"
+      ],
+      "inputLabels": [
+        "আপেল",
+        "কেক",
+        "চা"
+      ],
+      "semanticCategory": "food",
+      "relationshipDescription": "Fruit + Snack + Drink",
+      "expectedMeaning": "Speaker wants to eat an apple and cake and drink tea.",
+      "bestBengaliSentence": "আমি একটি আপেল এবং এক টুকরো কেক খেতে এবং এক কাপ চা পান করতে চাই।",
+      "alternativeBengaliSentence": "আমাকে একটি আপেল, এক টুকরো কেক এবং এক কাপ চা দিন।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_037",
+      "comboId": "C3_007",
+      "inputSignIds": [
+        "W37",
+        "W40",
+        "W39"
+      ],
+      "inputLabels": [
+        "আম",
+        "আঙ্গুর",
+        "আনারস"
+      ],
+      "semanticCategory": "food",
+      "relationshipDescription": "Fruit + Fruit + Fruit",
+      "expectedMeaning": "Speaker wants to eat mango, grapes, and pineapple.",
+      "bestBengaliSentence": "আমি আম, আঙ্গুর এবং আনারস খেতে চাই।",
+      "alternativeBengaliSentence": "আমাকে কিছু আম, আঙ্গুর ও আনারস দিন।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_038",
+      "comboId": "C3_008",
+      "inputSignIds": [
+        "W216",
+        "W215",
+        "W213"
+      ],
+      "inputLabels": [
+        "অ্যাপার্টমেন্ট",
+        "এসি",
+        "টিউবলাইট"
+      ],
+      "semanticCategory": "household",
+      "relationshipDescription": "Place + Appliance + Appliance",
+      "expectedMeaning": "AC and tubelight are needed in the apartment.",
+      "bestBengaliSentence": "অ্যাপার্টমেন্ট-এ এসি এবং টিউবলাইট প্রয়োজন।",
+      "alternativeBengaliSentence": "অ্যাপার্টমেন্টের এসি ও টিউবলাইট চালু করা দরকার।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_039",
+      "comboId": "C3_009",
+      "inputSignIds": [
+        "W212",
+        "W112",
+        "W92"
+      ],
+      "inputLabels": [
+        "টি-শার্ট",
+        "জুতা",
+        "টুপি"
+      ],
+      "semanticCategory": "mixed:household+items",
+      "relationshipDescription": "Clothing + Footwear + Headwear",
+      "expectedMeaning": "Speaker needs a T-shirt, shoes, and a cap.",
+      "bestBengaliSentence": "আমার একটি টি-শার্ট, এক জোড়া জুতা এবং একটি টুপি প্রয়োজন।",
+      "alternativeBengaliSentence": "পরা জন্য একটি টি-শার্ট, জুতা ও টুপি দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_040",
+      "comboId": "C3_010",
+      "inputSignIds": [
+        "W100",
+        "W99",
+        "W10"
+      ],
+      "inputLabels": [
+        "দেনাদার",
+        "তথ্য",
+        "দায়িত্ব"
+      ],
+      "semanticCategory": "mixed:items+family",
+      "relationshipDescription": "Role + Info + Responsibility",
+      "expectedMeaning": "Speaker needs debtor info and clarity on responsibility.",
+      "bestBengaliSentence": "আমার দেনাদারের তথ্য এবং দায়িত্ব সম্পর্কে জানা প্রয়োজন।",
+      "alternativeBengaliSentence": "দেনাদারের তথ্য ও দায়িত্বের বিষয়টি পরিষ্কার হওয়া দরকার।",
+      "confidenceScore": 0.92,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_041",
+      "comboId": "C4_001",
+      "inputSignIds": [
+        "W1",
+        "W357",
+        "W358",
+        "W355"
+      ],
+      "inputLabels": [
+        "বাবা",
+        "ডেঙ্গু",
+        "ডাক্তার",
+        "চিকিৎসা"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Severe Condition + Professional + Action",
+      "expectedMeaning": "Father has dengue fever and urgently needs a doctor for treatment.",
+      "bestBengaliSentence": "আমার বাবার ডেঙ্গু জ্বর হয়েছে। আমার বাবার চিকিৎসার জন্য দ্রুত একজন ডাক্তারের পরামর্শ প্রয়োজন।",
+      "alternativeBengaliSentence": "বাবা ডেঙ্গু জ্বরে আক্রান্ত, চিকিৎসার জন্য দ্রুত ডাক্তার দেখাতে হবে।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_042",
+      "comboId": "C4_002",
+      "inputSignIds": [
+        "W360",
+        "W358",
+        "W355",
+        "W354"
+      ],
+      "inputLabels": [
+        "দুর্বল",
+        "ডাক্তার",
+        "চিকিৎসা",
+        "ক্যাপসুল"
+      ],
+      "semanticCategory": "medical",
+      "relationshipDescription": "Symptom + Professional + Action + Supply",
+      "expectedMeaning": "Speaker feels weak and needs a doctor, treatment, and capsule.",
+      "bestBengaliSentence": "আমি খুব দুর্বল অনুভব করছি। আমার চিকিৎসার জন্য একজন ডাক্তারের পরামর্শ এবং একটি ক্যাপসুল প্রয়োজন।",
+      "alternativeBengaliSentence": "খুব দুর্বল লাগছে; চিকিৎসার জন্য ডাক্তারের পরামর্শ ও ক্যাপসুল দরকার।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_043",
+      "comboId": "C4_003",
+      "inputSignIds": [
+        "W20",
+        "W360",
+        "W358",
+        "W355"
+      ],
+      "inputLabels": [
+        "মা",
+        "দুর্বল",
+        "ডাক্তার",
+        "চিকিৎসা"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Symptom + Professional + Action",
+      "expectedMeaning": "Mother feels very weak and needs a doctor for treatment.",
+      "bestBengaliSentence": "আমার মা খুব দুর্বল অনুভব করছেন। আমার মায়ের চিকিৎসার জন্য একজন ডাক্তারের পরামর্শ প্রয়োজন।",
+      "alternativeBengaliSentence": "মায়ের শরীর দুর্বল লাগছে, চিকিৎসার জন্য ডাক্তার দেখানো দরকার।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_044",
+      "comboId": "C4_004",
+      "inputSignIds": [
+        "W212",
+        "W112",
+        "W92",
+        "W95"
+      ],
+      "inputLabels": [
+        "টি-শার্ট",
+        "জুতা",
+        "টুপি",
+        "চশমা"
+      ],
+      "semanticCategory": "mixed:household+items",
+      "relationshipDescription": "Clothing + Footwear + Cap + Spectacles",
+      "expectedMeaning": "Speaker needs T-shirt, shoes, cap, and spectacles.",
+      "bestBengaliSentence": "আমার একটি টি-শার্ট, এক জোড়া জুতা, একটি টুপি এবং চশমা প্রয়োজন।",
+      "alternativeBengaliSentence": "বাইরে যাওয়ার জন্য টি-শার্ট, জুতা, টুপি ও চশমা দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_045",
+      "comboId": "C4_005",
+      "inputSignIds": [
+        "W46",
+        "W50",
+        "W38",
+        "W47"
+      ],
+      "inputLabels": [
+        "চাল",
+        "ডাল",
+        "আলু",
+        "চিনি"
+      ],
+      "semanticCategory": "food",
+      "relationshipDescription": "Kitchen Staples Set",
+      "expectedMeaning": "Speaker needs rice, lentils, potatoes, and sugar.",
+      "bestBengaliSentence": "আমি ডাল এবং আলু খেতে চাই। আমার চাল এবং একটু চিনি প্রয়োজন।",
+      "alternativeBengaliSentence": "ঘরের জন্য চাল, ডাল, আলু এবং চিনি প্রয়োজন।",
+      "confidenceScore": 0.92,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_046",
+      "comboId": "C5_001",
+      "inputSignIds": [
+        "W1",
+        "W357",
+        "W358",
+        "W355",
+        "W354"
+      ],
+      "inputLabels": [
+        "বাবা",
+        "ডেঙ্গু",
+        "ডাক্তার",
+        "চিকিৎসা",
+        "ক্যাপসুল"
+      ],
+      "semanticCategory": "mixed:family+medical",
+      "relationshipDescription": "Subject + Severe Condition + Professional + Action + Medicine",
+      "expectedMeaning": "Father has dengue fever and needs urgent doctor consultation, treatment, and capsule.",
+      "bestBengaliSentence": "আমার বাবার ডেঙ্গু জ্বর হয়েছে। আমার বাবার চিকিৎসার জন্য দ্রুত একজন ডাক্তারের পরামর্শ এবং একটি ক্যাপসুল প্রয়োজন।",
+      "alternativeBengaliSentence": "বাবার ডেঙ্গু হয়েছে; দ্রুত ডাক্তার দেখিয়ে চিকিৎসা ও ক্যাপসুল নিতে হবে।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_047",
+      "comboId": "C5_002",
+      "inputSignIds": [
+        "W37",
+        "W39",
+        "W42",
+        "W44",
+        "W45"
+      ],
+      "inputLabels": [
+        "আম",
+        "আনারস",
+        "বিস্কুট",
+        "কেক",
+        "চা"
+      ],
+      "semanticCategory": "food",
+      "relationshipDescription": "Fruits + Snacks + Drink",
+      "expectedMeaning": "Speaker wants to eat mango, pineapple, biscuits, cake, and drink tea.",
+      "bestBengaliSentence": "আমি আম, আনারস, বিস্কুট এবং এক টুকরো কেক খেতে এবং এক কাপ চা পান করতে চাই।",
+      "alternativeBengaliSentence": "ফল, বিস্কুট, কেক এবং এক কাপ চা খেতে চাই।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_048",
+      "comboId": "C5_003",
+      "inputSignIds": [
+        "W212",
+        "W112",
+        "W92",
+        "W95",
+        "W93"
+      ],
+      "inputLabels": [
+        "টি-শার্ট",
+        "জুতা",
+        "টুপি",
+        "চশমা",
+        "চাদর"
+      ],
+      "semanticCategory": "mixed:household+items",
+      "relationshipDescription": "Full Outfit & Wearables",
+      "expectedMeaning": "Speaker needs T-shirt, shoes, cap, spectacles, and shawl.",
+      "bestBengaliSentence": "আমার একটি টি-শার্ট, এক জোড়া জুতা, একটি টুপি, চশমা এবং একটি চাদর প্রয়োজন।",
+      "alternativeBengaliSentence": "আমার পোশাকের সাথে জুতা, টুপি, চশমা ও চাদর দরকার।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_049",
+      "comboId": "C6_001",
+      "inputSignIds": [
+        "W20",
+        "W360",
+        "W358",
+        "W355",
+        "W354",
+        "W45"
+      ],
+      "inputLabels": [
+        "মা",
+        "দুর্বল",
+        "ডাক্তার",
+        "চিকিৎসা",
+        "ক্যাপসুল",
+        "চা"
+      ],
+      "semanticCategory": "mixed:family+medical+food",
+      "relationshipDescription": "Subject + Symptom + Care + Medicine + Drink",
+      "expectedMeaning": "Mother feels weak, needs a doctor consultation, treatment, capsule, and a cup of tea.",
+      "bestBengaliSentence": "আমার মা খুব দুর্বল অনুভব করছেন। আমার মায়ের চিকিৎসার জন্য একজন ডাক্তারের পরামর্শ এবং একটি ক্যাপসুল প্রয়োজন। আমার মায়ের জন্য এক কাপ চা প্রয়োজন।",
+      "alternativeBengaliSentence": "মা দুর্বল অনুভব করছেন; চিকিৎসার জন্য ডাক্তার ও ক্যাপসুল দরকার, সাথে এক কাপ চা-ও প্রয়োজন।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_050",
+      "comboId": "C7_001",
+      "inputSignIds": [
+        "W1",
+        "W20",
+        "W356",
+        "W358",
+        "W355",
+        "W216",
+        "W215"
+      ],
+      "inputLabels": [
+        "বাবা",
+        "মা",
+        "চোখ ওঠা",
+        "ডাক্তার",
+        "চিকিৎসা",
+        "অ্যাপার্টমেন্ট",
+        "এসি"
+      ],
+      "semanticCategory": "mixed:family+medical+household",
+      "relationshipDescription": "Parents + Condition + Care + Apartment + AC",
+      "expectedMeaning": "Parents have conjunctivitis and need a doctor for treatment; AC is needed in the apartment.",
+      "bestBengaliSentence": "আমার বাবা এবং মায়ের চোখ ওঠার সমস্যা হয়েছে। আমার বাবা এবং মায়ের চিকিৎসার জন্য একজন ডাক্তারের পরামর্শ প্রয়োজন। অ্যাপার্টমেন্ট-এ এসি প্রয়োজন।",
+      "alternativeBengaliSentence": "বাবা ও মায়ের চোখ উঠেছে, ডাক্তারের চিকিৎসা দরকার এবং অ্যাপার্টমেন্টে এসি প্রয়োজন।",
+      "confidenceScore": 0.92,
+      "ambiguityStatus": "clear"
+    }
+  ]
+}

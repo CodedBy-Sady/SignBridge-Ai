@@ -182,37 +182,15 @@ class AIService {
       const response = await aiAPI.reconstructSentence(tokens, history, lang);
       return response.data.data;
     } catch (error) {
-      console.error('[AIService] Sentence reconstruction request failed:', error);
+      console.error('[AIService] Local sentence generation request failed:', error);
       const isBdSL = lang === 'bdsl' || /[\u0980-\u09FF]/.test(tokens.join(' '));
-      const cleanTokens = tokens.map((t) => String(t).trim()).filter(Boolean);
-      let sentence;
-      if (isBdSL) {
-        const joined = cleanTokens.join(' ');
-        if (cleanTokens.includes('ভালো') && cleanTokens.includes('কেমন')) {
-          sentence = 'আমি ভালো আছি, তুমি কেমন আছো?';
-        } else if (cleanTokens.includes('কোথায়') && cleanTokens.includes('থাকা')) {
-          sentence = 'তুমি কোথায় থাকো?';
-        } else if (cleanTokens.includes('কোথায়') && cleanTokens.includes('যাওয়া')) {
-          sentence = 'তুমি কোথায় যাচ্ছো?';
-        } else if (cleanTokens.includes('ক্ষুধা')) {
-          sentence = 'আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।';
-        } else if (cleanTokens.includes('কেমন')) {
-          sentence = 'তুমি কেমন আছো?';
-        } else if (cleanTokens.includes('ভালো')) {
-          sentence = 'আমি ভালো আছি।';
-        } else {
-          const medical = cleanTokens.some((t) => ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল'].includes(t));
-          sentence = medical
-            ? `আমার জরুরি ${cleanTokens.join(' ও ')} প্রয়োজন, দয়া করে সাহায্য করুন।`
-            : `দয়া করে ${joined} সম্পর্কে একটু সাহায্য করুন।`;
-        }
-      } else {
-        sentence = `Could you please help me regarding: ${cleanTokens.join(' ').toLowerCase()}?`;
-      }
       return {
-        sentence,
-        confidence: 0.88,
-        source: 'client-offline-fallback',
+        sentence: isBdSL
+          ? 'সার্ভারের সাথে সংযোগ পাওয়া যায়নি, অনুগ্রহ করে আবার চেষ্টা করুন।'
+          : 'Unable to reach local sentence service. Please try again.',
+        confidence: 0,
+        source: 'client-offline-error',
+        error: true,
         lang: isBdSL ? 'bn' : 'en',
       };
     }
