@@ -16,12 +16,12 @@ export const startSession = async (req, res, next) => {
       metadata
     });
 
-    // Create an initial system welcome turn
     await messageModel.create({
       id: uuidv4(),
       sessionId: newSession.id,
       senderRole: 'system',
       inputType: 'text',
+      lang: 'en',
       rawContent: 'Session created',
       finalContent: 'SignBridge AI session started. Ready for two-way communication.',
       confidenceScore: 1.00
@@ -40,12 +40,19 @@ export const startSession = async (req, res, next) => {
 export const getSessionById = async (req, res, next) => {
   try {
     const { id } = req.params;
-
     const session = await sessionModel.findById(id);
+
     if (!session) {
       return res.status(404).json({
         success: false,
         message: 'Session not found.'
+      });
+    }
+
+    if (session.user_id !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied to this session.'
       });
     }
 
@@ -64,7 +71,8 @@ export const getSessionById = async (req, res, next) => {
 export const getUserSessions = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const sessions = await sessionModel.findByUserId(userId);
+    const searchQuery = req.query.q || '';
+    const sessions = await sessionModel.findByUserId(userId, searchQuery);
 
     return res.json({
       success: true,
@@ -78,7 +86,7 @@ export const getUserSessions = async (req, res, next) => {
 export const postMessage = async (req, res, next) => {
   try {
     const { id: sessionId } = req.params;
-    const { sender_role, input_type, raw_content, confidence_score } = req.body;
+    const { sender_role, input_type, raw_content, confidence_score, lang = 'asl' } = req.body;
     let { final_content } = req.body;
 
     const session = await sessionModel.findById(sessionId);
@@ -89,6 +97,13 @@ export const postMessage = async (req, res, next) => {
       });
     }
 
+    if (session.user_id !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied to post to this session.'
+      });
+    }
+
     if (!sender_role || !input_type) {
       return res.status(400).json({
         success: false,
@@ -96,10 +111,9 @@ export const postMessage = async (req, res, next) => {
       });
     }
 
-    // If final content wasn't directly provided but raw sign tokens were passed, reconstruct!
     if (!final_content && raw_content && input_type === 'sign_ai') {
       const history = await messageModel.findBySessionId(sessionId);
-      const reconstructed = await reconstructSentenceFromGlosses(raw_content, history);
+      const reconstructed = await reconstructSentenceFromGlosses(raw_content, history, lang);
       final_content = reconstructed.sentence;
     }
 
@@ -115,6 +129,7 @@ export const postMessage = async (req, res, next) => {
       sessionId,
       senderRole: sender_role,
       inputType: input_type,
+      lang,
       rawContent: raw_content || null,
       finalContent: final_content,
       confidenceScore: confidence_score || 0.95
@@ -130,18 +145,62 @@ export const postMessage = async (req, res, next) => {
   }
 };
 
-export const endSession = async (req, res, next) => {
+export const renameSession = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const session = await sessionModel.endSession(id);
+    const { title } = req.body;
 
-    if (!session) {
+    if (!title || !String(title).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'A non-empty session title is required.'
+      });
+    }
+
+    const existing = await sessionModel.findById(id);
+    if (!existing) {
       return res.status(404).json({
         success: false,
         message: 'Session not found.'
       });
     }
+    if (existing.user_id !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied to rename this session.'
+      });
+    }
 
+    const updated = await sessionModel.renameSession(id, req.user.id, title);
+    return res.json({
+      success: true,
+      message: 'Session renamed successfully.',
+      session: updated
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const endSession = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const existing = await sessionModel.findById(id);
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Session not found.'
+      });
+    }
+    if (existing.user_id !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied to end this session.'
+      });
+    }
+
+    const session = await sessionModel.endSession(id, req.user.id);
     return res.json({
       success: true,
       message: 'Session ended successfully.',
@@ -152,3 +211,30 @@ export const endSession = async (req, res, next) => {
   }
 };
 
+export const deleteSession = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const existing = await sessionModel.findById(id);
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Session not found.'
+      });
+    }
+    if (existing.user_id !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied to delete this session.'
+      });
+    }
+
+    await sessionModel.deleteSession(id, req.user.id);
+    return res.json({
+      success: true,
+      message: 'Session deleted successfully.'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
