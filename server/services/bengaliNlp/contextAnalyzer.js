@@ -1,25 +1,34 @@
 import { buildSubjectContext } from './bengaliGrammar.js';
+import { resolveSemanticIntent } from './semanticIntentResolver.js';
 
 /**
- * Analyzes relationships among mapped BDSLW60 signs to extract:
- * - Subject / experiencer (speaker or family member)
- * - Active semantic domains (medical, food, clothing/grooming, household/appliance, abstract/social, family)
- * - Severity / urgency (strictly grounded in actual signs, never invented)
+ * Analyzes relationships among mapped signs to extract:
+ * - Subject / experiencer (speaker, listener, or family member)
+ * - Semantic intent & priority (via semanticIntentResolver)
+ * - Active semantic domains & grounded severity
  * - Ambiguity or unknown-sign flags
  */
 export const analyzeSignContext = (mapped) => {
   const { orderedTokens, uniqueSigns, buckets, categoriesPresent } = mapped;
 
-  const subject = buildSubjectContext(buckets.people);
+  const baseSubject = buildSubjectContext(buckets.people);
+  const intent = resolveSemanticIntent(mapped, baseSubject);
 
-  const hasMedical =
-    buckets.medicalProfessionals.length > 0 ||
-    buckets.conditions.length > 0 ||
-    buckets.symptoms.length > 0 ||
-    buckets.medicalActions.length > 0 ||
-    buckets.medicalSupplies.length > 0;
+  // Adjust subject if 2nd person perspective (তুমি without আমি/family)
+  const subject =
+    intent.perspective === '2nd'
+      ? {
+          ...baseSubject,
+          isSecondPerson: true,
+          subjectNominative: 'তুমি',
+          subjectPossessive: 'তোমার',
+          subjectObject: 'তোমাকে',
+          presentFeelVerb: 'অনুভব করছো',
+        }
+      : { ...baseSubject, isSecondPerson: false };
 
-  const hasFoodOrDrink = buckets.foods.length > 0 || buckets.drinks.length > 0;
+  const hasMedical = intent.signals.hasMedical;
+  const hasFoodOrDrink = intent.signals.hasFood;
   const hasWearableOrGrooming = buckets.clothing.length > 0 || buckets.grooming.length > 0;
   const hasHouseholdOrAppliance =
     buckets.appliances.length > 0 || buckets.places.length > 0 || buckets.householdItems.length > 0;
@@ -28,19 +37,21 @@ export const analyzeSignContext = (mapped) => {
   const knownCount = uniqueSigns.filter((s) => s.known).length;
 
   const hasSevereMedical =
-    buckets.conditions.some((c) => c.severe) || buckets.symptoms.some((s) => s.severe);
+    intent.signals.hasEmergency ||
+    buckets.conditions.some((c) => c.severe) ||
+    buckets.symptoms.some((s) => s.severe);
 
-  // Determine if a sequence is purely unknown or too fragmented across unrelated domains
   const activeDomainCount = [
     hasMedical,
     hasFoodOrDrink,
     hasWearableOrGrooming,
     hasHouseholdOrAppliance,
     hasAbstractOrRole,
+    intent.signals.hasToilet,
   ].filter(Boolean).length;
 
   const isOnlyUnknown = knownCount === 0 && hasUnknown;
-  const isAmbiguous = isOnlyUnknown || (activeDomainCount >= 4 && uniqueSigns.length >= 5);
+  const isAmbiguous = isOnlyUnknown || (activeDomainCount >= 4 && uniqueSigns.length >= 6);
 
   return {
     orderedTokens,
@@ -48,6 +59,7 @@ export const analyzeSignContext = (mapped) => {
     buckets,
     categoriesPresent,
     subject,
+    intent,
     flags: {
       hasMedical,
       hasSevereMedical,

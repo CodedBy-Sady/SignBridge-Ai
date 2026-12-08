@@ -73,6 +73,7 @@ export const generateContextualBengaliSentence = (glossTokens) => {
     confidence: best?.confidence ?? 0,
     source: 'bdsl-context-engine-v2',
     status: best?.status || 'empty',
+    intent: context.intent?.primaryIntent || null,
     comboId: best?.comboId || null,
     relationshipScore: best?.graphCohesion ?? 0,
     mappedSigns: uniqueSigns.map((s) => ({ id: s.id, bn: s.bnNormalized, cat: s.cat })),

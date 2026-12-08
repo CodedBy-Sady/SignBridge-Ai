@@ -5,45 +5,110 @@ import { validateAndPolishSentence } from './sentenceValidator.js';
 
 const formatConditionPhrase = (cond, subject) => {
   switch (cond.id) {
-    case 'W351': // AIDS
+    case 'W351':
       return `${subject.subjectPossessive} এইডস সংক্রান্ত চিকিৎসা ও পরামর্শ প্রয়োজন`;
-    case 'W352': // Arthritis
+    case 'W352':
       return `${subject.subjectPossessive} বাতের ব্যথা হচ্ছে`;
-    case 'W356': // Conjunctivitis
+    case 'W356':
       return `${subject.subjectPossessive} চোখ ওঠার সমস্যা হয়েছে`;
-    case 'W357': // Dengue
+    case 'W357':
       return `${subject.subjectPossessive} ডেঙ্গু জ্বর হয়েছে`;
-    case 'W359': // Bite
+    case 'W359':
       return `${subject.subjectPossessive} কোনো কিছুর দংশনে আঘাত লেগেছে`;
     default:
       return `${subject.subjectPossessive} ${cond.symptomPhrase || cond.bnNormalized} সমস্যা হচ্ছে`;
   }
 };
 
-export const buildMedicalClauses = (buckets, subject, flags) => {
-  const { medicalProfessionals, conditions, symptoms, medicalActions, medicalSupplies } = buckets;
+export const buildEmergencyClauses = (buckets, subject, intent) => {
+  if (!intent.signals.hasEmergency) return [];
+  const { signals } = intent;
+
+  if (signals.hasFamily) {
+    if (buckets.medicalProfessionals.length > 0) {
+      return [`${subject.subjectNominative} বিপদে পড়েছেন, দ্রুত একজন ডাক্তার ও সাহায্য প্রয়োজন।`];
+    }
+    return [`${subject.subjectNominative} বিপদে পড়েছেন, দয়া করে দ্রুত সাহায্য করুন।`];
+  }
+  if (buckets.medicalProfessionals.length > 0) {
+    return ['জরুরি বিপদ হয়েছে, দ্রুত একজন ডাক্তার প্রয়োজন।'];
+  }
+  return ['বিপদে পড়েছি, দয়া করে আমাকে সাহায্য করুন।'];
+};
+
+export const buildMedicalClauses = (buckets, subject, flags, intent) => {
+  const { medicalProfessionals, conditions, symptoms, medicalActions, medicalSupplies, illnessStates } = buckets;
+  const { signals } = intent;
   const hasDoctor = medicalProfessionals.length > 0;
   const hasTreatment = medicalActions.length > 0;
   const hasWeak = symptoms.some((s) => s.id === 'W360');
+  const hasSick = illnessStates.length > 0;
   const sentences = [];
 
-  // 1. Describe symptoms and/or conditions first
+  // Handle 2nd-person health question (e.g., তুমি + অসুস্থ + কেমন)
+  if (subject.isSecondPerson && hasSick && signals.hasHow) {
+    return ['তুমি কি অসুস্থ? এখন কেমন বোধ করছো?'];
+  }
+  if (subject.isSecondPerson && hasSick && !hasDoctor && !hasTreatment && !signals.hasHelp) {
+    return ['তুমি কি অসুস্থ বোধ করছো?'];
+  }
+
+  // Handle explicit medical negation (e.g., না + চিকিৎসা, না + ডাক্তার)
+  if (signals.hasNo && !hasSick && !hasWeak && conditions.length === 0) {
+    if (hasTreatment && hasDoctor) {
+      return [`${subject.subjectPossessive} এখন ডাক্তার বা চিকিৎসা প্রয়োজন নেই।`];
+    }
+    if (hasTreatment) {
+      return [`${subject.subjectPossessive} এখন চিকিৎসা প্রয়োজন নেই।`];
+    }
+    if (hasDoctor) {
+      return [`${subject.subjectPossessive} এখন ডাক্তার প্রয়োজন নেই।`];
+    }
+  }
+
+  // Handle location question for doctor (e.g., কোথায় + ডাক্তার + সাহায্য)
+  if (signals.hasWhere && hasDoctor) {
+    if (signals.hasHelp) {
+      return ['দয়া করে সাহায্য করবেন, ডাক্তার কোথায় আছেন?'];
+    }
+    return ['দয়া করে বলবেন, ডাক্তার কোথায় আছেন?'];
+  }
+
+  // 1. State/symptom/condition description
   const stateParts = [];
+  if (hasSick) {
+    stateParts.push(
+      subject.hasFamily
+        ? `${subject.subjectNominative} অসুস্থ বোধ করছেন`
+        : `${subject.subjectNominative} অসুস্থ বোধ ${subject.isSecondPerson ? 'করছো' : 'করছি'}`
+    );
+  }
   if (hasWeak) {
     stateParts.push(`${subject.subjectNominative} খুব দুর্বল ${subject.presentFeelVerb}`);
   }
   for (const cond of conditions) {
     stateParts.push(formatConditionPhrase(cond, subject));
   }
+
+  const supplyText =
+    medicalSupplies.length > 0 ? formatNaturalList(formatDisplayItems(medicalSupplies, true)) : '';
+  const urgentPrefix = flags.hasSevereMedical || (hasSick && signals.hasHelp) ? 'দ্রুত ' : '';
+
+  // Specific natural medical + help phrasing
+  if (hasSick && hasDoctor && signals.hasHelp && !subject.hasFamily && !signals.hasSelf) {
+    return ['অসুস্থ ব্যক্তির জন্য দ্রুত একজন ডাক্তার প্রয়োজন।'];
+  }
+  if (hasSick && signals.hasHelp && !hasDoctor && !hasTreatment && !supplyText && conditions.length === 0 && !hasWeak) {
+    return subject.hasFamily
+      ? [`${subject.subjectNominative} অসুস্থ, দয়া করে সাহায্য করুন।`]
+      : ['আমি অসুস্থ, দয়া করে আমাকে সাহায্য করুন।'];
+  }
+
   if (stateParts.length > 0) {
     sentences.push(`${stateParts.join(' এবং ')}।`);
   }
 
-  // 2. Describe medical care / doctor / treatment / supplies need
-  const supplyText =
-    medicalSupplies.length > 0 ? formatNaturalList(formatDisplayItems(medicalSupplies, true)) : '';
-  const urgentPrefix = flags.hasSevereMedical ? 'দ্রুত ' : '';
-
+  // 2. Medical care / doctor / treatment / supplies need
   if (hasDoctor && hasTreatment && supplyText) {
     sentences.push(
       `${subject.subjectPossessive} চিকিৎসার জন্য ${urgentPrefix}একজন ডাক্তারের পরামর্শ এবং ${supplyText} প্রয়োজন।`
@@ -61,61 +126,149 @@ export const buildMedicalClauses = (buckets, subject, flags) => {
       `${subject.subjectPossessive} ${urgentPrefix}চিকিৎসা এবং ${supplyText} প্রয়োজন।`
     );
   } else if (hasDoctor) {
-    sentences.push(
-      subject.hasFamily
-        ? `${subject.subjectPossessive} জন্য ${urgentPrefix}একজন ডাক্তার দেখানো প্রয়োজন।`
-        : `আমি ${urgentPrefix}একজন ডাক্তার দেখাতে চাই।`
-    );
+    if (signals.hasNeed && !subject.hasFamily && !hasWeak && !hasSick && conditions.length === 0) {
+      sentences.push('আমার একজন ডাক্তার প্রয়োজন।');
+    } else {
+      sentences.push(
+        subject.hasFamily
+          ? `${subject.subjectPossessive} জন্য ${urgentPrefix}একজন ডাক্তার দেখানো প্রয়োজন।`
+          : `আমি ${urgentPrefix}একজন ডাক্তার দেখাতে চাই।`
+      );
+    }
   } else if (hasTreatment) {
-    sentences.push(`${subject.subjectPossessive} ${urgentPrefix}চিকিৎসা প্রয়োজন।`);
+    const yesPrefix = signals.hasYes ? 'হ্যাঁ, ' : '';
+    sentences.push(
+      signals.hasYes && !subject.hasFamily
+        ? `${yesPrefix}আমি চিকিৎসা নিতে চাই।`
+        : `${yesPrefix}${subject.subjectPossessive} ${urgentPrefix}চিকিৎসা প্রয়োজন।`
+    );
   } else if (supplyText) {
     sentences.push(`${subject.subjectPossessive} ${supplyText} প্রয়োজন।`);
+  } else if (signals.hasHelp && stateParts.length > 0) {
+    sentences.push(`দয়া করে ${subject.subjectObject} সাহায্য করুন।`);
   }
 
   return sentences;
 };
 
-export const buildFoodClauses = (buckets, subject) => {
+export const buildToiletClauses = (subject, intent) => {
+  const { signals } = intent;
+  if (!signals.hasToilet) return [];
+
+  if (signals.hasWhere) {
+    return ['দয়া করে বলবেন, টয়লেট কোথায়?'];
+  }
+  if (signals.hasNo) {
+    return [`${subject.subjectPossessive} এখন টয়লেটে যেতে হবে না।`];
+  }
+  if (signals.hasHelp) {
+    return ['টয়লেটে যাওয়ার জন্য দয়া করে আমাকে একটু সাহায্য করুন।'];
+  }
+  if (subject.hasFamily) {
+    return [`${subject.subjectObject} টয়লেটে নিয়ে যেতে হবে।`];
+  }
+  if (subject.isSecondPerson) {
+    return ['তোমার কি টয়লেটে যেতে হবে?'];
+  }
+  return ['আমার টয়লেটে যেতে হবে।'];
+};
+
+export const buildFoodClauses = (buckets, subject, intent) => {
   const { foods, drinks } = buckets;
+  const { signals } = intent;
   const sentences = [];
 
   const edible = foods.filter((f) => f.verb === 'খেতে চাই');
   const staples = foods.filter((f) => f.verb !== 'খেতে চাই');
+  const allItems = [...formatDisplayItems(drinks, true), ...formatDisplayItems(foods, true)];
+
+  // Explicit negation with food/eat (e.g., আমি + খাওয়া + না, খাওয়া + না)
+  if (signals.hasNo) {
+    if (allItems.length > 0) {
+      return [
+        subject.hasFamily
+          ? `${subject.subjectNominative} এখন ${formatNaturalList(allItems)} খেতে চান না।`
+          : `আমি এখন ${formatNaturalList(allItems)} খেতে চাই না।`,
+      ];
+    }
+    return [
+      subject.hasFamily
+        ? `${subject.subjectNominative} এখন খেতে চান না।`
+        : 'আমি এখন খেতে চাই না।',
+    ];
+  }
+
+  // Hunger state
+  if (signals.hasHunger) {
+    if (allItems.length > 0) {
+      return [`আমার খুব ক্ষুধা লেগেছে, আমি ${formatNaturalList(allItems)} খেতে চাই।`];
+    }
+    return ['আমার খুব ক্ষুধা লেগেছে, আমি কিছু খেতে চাই।'];
+  }
+
+  // Eat + Need without specific food item
+  if (allItems.length === 0 && signals.hasEat) {
+    if (subject.isSecondPerson) {
+      return ['তোমার কি কিছু খাওয়া প্রয়োজন?'];
+    }
+    if (subject.hasFamily) {
+      return [`${subject.subjectPossessive} কিছু খাওয়া প্রয়োজন।`];
+    }
+    if (signals.hasYes) {
+      return ['হ্যাঁ, আমি খেতে চাই।'];
+    }
+    return [signals.hasNeed ? 'আমার কিছু খাওয়া প্রয়োজন।' : 'আমি এখন কিছু খেতে চাই।'];
+  }
 
   if (subject.hasFamily) {
-    const allItems = [...formatDisplayItems(drinks, true), ...formatDisplayItems(foods, true)];
     if (allItems.length > 0) {
       sentences.push(`${subject.subjectPossessive} জন্য ${formatNaturalList(allItems)} প্রয়োজন।`);
     }
     return sentences;
   }
 
+  if (subject.isSecondPerson && allItems.length > 0) {
+    return [`তোমার কি ${formatNaturalList(allItems)} প্রয়োজন?`];
+  }
+
+  const yesPrefix = signals.hasYes ? 'হ্যাঁ, ' : '';
   if (edible.length > 0 && drinks.length > 0) {
     const eatList = formatNaturalList(formatDisplayItems(edible, true));
     const drinkList = formatNaturalList(formatDisplayItems(drinks, true));
-    sentences.push(`আমি ${eatList} খেতে এবং ${drinkList} পান করতে চাই।`);
+    sentences.push(`${yesPrefix}আমি ${eatList} খেতে এবং ${drinkList} পান করতে চাই।`);
   } else if (edible.length > 0) {
-    sentences.push(`আমি ${formatNaturalList(formatDisplayItems(edible, true))} খেতে চাই।`);
+    sentences.push(
+      signals.hasNeed
+        ? `${yesPrefix}আমার ${formatNaturalList(formatDisplayItems(edible, true))} প্রয়োজন।`
+        : `${yesPrefix}আমি ${formatNaturalList(formatDisplayItems(edible, true))} খেতে চাই।`
+    );
   } else if (drinks.length > 0) {
-    sentences.push(`আমি ${formatNaturalList(formatDisplayItems(drinks, true))} পান করতে চাই।`);
+    sentences.push(
+      signals.hasNeed
+        ? `${yesPrefix}আমার ${formatNaturalList(formatDisplayItems(drinks, true))} প্রয়োজন।`
+        : `${yesPrefix}আমি ${formatNaturalList(formatDisplayItems(drinks, true))} পান করতে চাই।`
+    );
   }
 
   if (staples.length > 0) {
-    sentences.push(`আমার ${formatNaturalList(formatDisplayItems(staples, true))} প্রয়োজন।`);
+    sentences.push(`${subject.subjectPossessive} ${formatNaturalList(formatDisplayItems(staples, true))} প্রয়োজন।`);
   }
 
   return sentences;
 };
 
-export const buildWearableGroomingClauses = (buckets, subject) => {
+export const buildWearableGroomingClauses = (buckets, subject, intent) => {
   const combined = [...buckets.clothing, ...buckets.grooming];
   if (combined.length === 0) return [];
 
   const itemsText = formatNaturalList(formatDisplayItems(combined, true));
+  if (intent.signals.hasNo) {
+    return [`${subject.subjectPossessive} এখন ${itemsText} প্রয়োজন নেই।`];
+  }
   return [`${subject.subjectPossessive} ${itemsText} প্রয়োজন।`];
 };
 
-export const buildHouseholdApplianceClauses = (buckets, subject) => {
+export const buildHouseholdApplianceClauses = (buckets, subject, intent) => {
   const { appliances, places, householdItems } = buckets;
   const sentences = [];
 
@@ -132,23 +285,35 @@ export const buildHouseholdApplianceClauses = (buckets, subject) => {
   } else {
     if (places.length > 0) {
       const placeNames = formatNaturalList(places.map((p) => p.bnNormalized));
-      sentences.push(
-        subject.hasFamily
-          ? `${subject.subjectNominative} ${placeNames}-এ যেতে চান।`
-          : `আমি ${placeNames}-এ যেতে চাই।`
-      );
+      if (intent.signals.hasWhere) {
+        sentences.push(`দয়া করে বলবেন, ${placeNames} কোথায়?`);
+      } else {
+        sentences.push(
+          subject.hasFamily
+            ? `${subject.subjectNominative} ${placeNames}-এ যেতে চান।`
+            : `আমি ${placeNames}-এ যেতে চাই।`
+        );
+      }
     }
 
     if (powerControl.length > 0) {
       const names = formatNaturalList(powerControl.map((p) => p.bnNormalized));
       const actionWord =
         powerControl.length === 1 && powerControl[0].id === 'W213' ? 'জ্বালানো' : 'চালানো';
-      sentences.push(`${names} ${actionWord} প্রয়োজন।`);
+      sentences.push(
+        intent.signals.hasNo
+          ? `${names} এখন ${actionWord} প্রয়োজন নেই।`
+          : `${names} ${actionWord} প্রয়োজন।`
+      );
     }
 
     if (householdItems.length > 0) {
       const itemsText = formatNaturalList(formatDisplayItems(householdItems, true));
-      sentences.push(`${subject.subjectPossessive} ${itemsText} প্রয়োজন।`);
+      sentences.push(
+        intent.signals.hasNo
+          ? `${subject.subjectPossessive} এখন ${itemsText} প্রয়োজন নেই।`
+          : `${subject.subjectPossessive} ${itemsText} প্রয়োজন।`
+      );
     }
   }
 
@@ -214,6 +379,89 @@ export const buildAbstractSocialClauses = (buckets, subject) => {
   return sentences;
 };
 
+export const buildEverydayCourtesyClauses = (buckets, subject, intent) => {
+  const { signals } = intent;
+  const sentences = [];
+
+  if (signals.hasGood && signals.hasHow) {
+    return ['আমি ভালো আছি, তুমি কেমন আছো?'];
+  }
+  if (signals.hasGood) {
+    return [subject.isSecondPerson ? 'তুমি কি ভালো আছো?' : 'আমি ভালো আছি।'];
+  }
+  if (signals.hasHow) {
+    return [
+      subject.hasFamily
+        ? `${subject.subjectNominative} কেমন আছেন?`
+        : 'তুমি কেমন আছো?',
+    ];
+  }
+  if (signals.hasWhere && signals.hasStay) {
+    return [subject.hasFamily ? `${subject.subjectNominative} কোথায় থাকেন?` : 'তুমি কোথায় থাকো?'];
+  }
+  if (signals.hasWhere && signals.hasGo) {
+    return [signals.hasSelf && !signals.hasOther ? 'আমি কোথায় যাবো?' : 'তুমি কোথায় যাচ্ছো?'];
+  }
+  if (signals.hasWhere) {
+    return [subject.hasFamily ? `${subject.subjectNominative} কোথায় আছেন?` : 'তুমি এখন কোথায় আছো?'];
+  }
+  if (signals.hasStay) {
+    return [subject.isSecondPerson ? 'তুমি কি এখানেই থাকবে?' : 'আমি এখানেই থাকছি।'];
+  }
+  if (signals.hasGo) {
+    return [subject.isSecondPerson ? 'তুমি কি এখন যাচ্ছো?' : 'আমি এখন যাচ্ছি।'];
+  }
+
+  // Courtesy & Yes/No combinations
+  if (signals.hasSorry && signals.hasThanks) {
+    return ['দুঃখিত, এবং আপনার সাহায্যের জন্য ধন্যবাদ।'];
+  }
+  if (signals.hasSorry && signals.hasNo) {
+    return ['দুঃখিত, এটি সম্ভব নয়।'];
+  }
+  if (signals.hasSorry && signals.hasHelp) {
+    return ['দুঃখিত, দয়া করে আমাকে একটু সাহায্য করবেন কি?'];
+  }
+  if (signals.hasSorry && subject.hasFamily) {
+    return [`${subject.subjectPossessive} পক্ষ থেকে আমি দুঃখিত।`];
+  }
+  if (signals.hasSorry) {
+    return ['আমি আন্তরিকভাবে দুঃখিত।'];
+  }
+  if (signals.hasThanks && signals.hasHelp) {
+    return ['আপনার সাহায্যের জন্য অনেক ধন্যবাদ।'];
+  }
+  if (signals.hasYes && signals.hasThanks) {
+    return ['হ্যাঁ, ধন্যবাদ।'];
+  }
+  if (signals.hasNo && signals.hasThanks) {
+    return ['না, ধন্যবাদ।'];
+  }
+  if (signals.hasThanks) {
+    return ['আপনাকে অনেক ধন্যবাদ।'];
+  }
+  if (signals.hasHelp) {
+    return [
+      signals.hasNo
+        ? 'আমার এখন সাহায্য প্রয়োজন নেই।'
+        : subject.hasFamily
+        ? `${subject.subjectPossessive} জন্য দয়া করে সাহায্য করুন।`
+        : 'দয়া করে আমাকে একটু সাহায্য করুন।',
+    ];
+  }
+  if (signals.hasYes) {
+    return ['হ্যাঁ, ঠিক আছে।'];
+  }
+  if (signals.hasNo) {
+    return ['না, এখন প্রয়োজন নেই।'];
+  }
+  if (signals.hasNeed) {
+    return [`${subject.subjectPossessive} একটু সাহায্য প্রয়োজন।`];
+  }
+
+  return sentences;
+};
+
 export const buildFamilyOnlyClause = (buckets) => {
   const { people } = buckets;
   if (people.length === 0) return [];
@@ -227,7 +475,7 @@ export const buildFamilyOnlyClause = (buckets) => {
  * using graph cohesion, completeness, and consistency with recognized signs.
  */
 export const evaluateAndSelectInterpretation = (context) => {
-  const { buckets, subject, flags, uniqueSigns } = context;
+  const { buckets, subject, flags, uniqueSigns, intent } = context;
   const knownIds = uniqueSigns.filter((s) => s.known && s.id).map((s) => s.id);
   const graphCohesion = computeGraphCohesionScore(knownIds);
 
@@ -238,7 +486,7 @@ export const evaluateAndSelectInterpretation = (context) => {
     const kbMatch = lookupExactCombination(knownIds);
     if (kbMatch) {
       const score = Number(
-        (0.42 * kbMatch.confidence + 0.33 * graphCohesion + 0.30).toFixed(3)
+        (0.42 * kbMatch.confidence + 0.33 * graphCohesion + 0.3).toFixed(3)
       );
       candidates.push({
         sentence: validateAndPolishSentence(kbMatch.bestSentence),
@@ -252,14 +500,36 @@ export const evaluateAndSelectInterpretation = (context) => {
     }
   }
 
-  // Candidate 2: Compositional multi-domain sentence construction (covers ALL 60 classes & arbitrary sequences)
+  // Candidate 2: Compositional priority-ordered sentence construction
   const clauses = [];
-  if (flags.hasMedical) clauses.push(...buildMedicalClauses(buckets, subject, flags));
-  if (flags.hasFoodOrDrink) clauses.push(...buildFoodClauses(buckets, subject));
-  if (flags.hasWearableOrGrooming) clauses.push(...buildWearableGroomingClauses(buckets, subject));
-  if (flags.hasHouseholdOrAppliance) clauses.push(...buildHouseholdApplianceClauses(buckets, subject));
-  if (flags.hasAbstractOrRole) clauses.push(...buildAbstractSocialClauses(buckets, subject));
-  if (clauses.length === 0 && subject.hasFamily) clauses.push(...buildFamilyOnlyClause(buckets));
+  if (intent.signals.hasEmergency) {
+    clauses.push(...buildEmergencyClauses(buckets, subject, intent));
+  }
+  if (flags.hasMedical) {
+    clauses.push(...buildMedicalClauses(buckets, subject, flags, intent));
+  }
+  if (intent.signals.hasToilet) {
+    clauses.push(...buildToiletClauses(subject, intent));
+  }
+  if (flags.hasFoodOrDrink) {
+    clauses.push(...buildFoodClauses(buckets, subject, intent));
+  }
+  if (flags.hasWearableOrGrooming) {
+    clauses.push(...buildWearableGroomingClauses(buckets, subject, intent));
+  }
+  if (flags.hasHouseholdOrAppliance) {
+    clauses.push(...buildHouseholdApplianceClauses(buckets, subject, intent));
+  }
+  if (flags.hasAbstractOrRole) {
+    clauses.push(...buildAbstractSocialClauses(buckets, subject));
+  }
+
+  if (clauses.length === 0) {
+    clauses.push(...buildEverydayCourtesyClauses(buckets, subject, intent));
+  }
+  if (clauses.length === 0 && subject.hasFamily) {
+    clauses.push(...buildFamilyOnlyClause(buckets));
+  }
 
   if (clauses.length > 0 && flags.hasUnknown) {
     const unknownText = formatNaturalList(buckets.unknown.map((u) => u.bnNormalized));
@@ -269,7 +539,9 @@ export const evaluateAndSelectInterpretation = (context) => {
   const compositionalSentence = validateAndPolishSentence(clauses.join(' '));
   if (compositionalSentence) {
     const completeness = flags.hasUnknown ? 0.78 : 0.96;
-    const baseConfidence = flags.hasUnknown ? 0.85 : Math.min(0.97, Number((0.88 + graphCohesion * 0.09).toFixed(2)));
+    const baseConfidence = flags.hasUnknown
+      ? 0.85
+      : Math.min(0.97, Number((0.88 + graphCohesion * 0.09).toFixed(2)));
     const score = Number(
       (0.35 * baseConfidence + 0.35 * graphCohesion + 0.3 * completeness).toFixed(3)
     );
@@ -279,7 +551,7 @@ export const evaluateAndSelectInterpretation = (context) => {
       status: flags.hasUnknown ? 'partial' : 'clear',
       score,
       comboId: null,
-      relationship: 'compositional-multi-domain',
+      relationship: intent.primaryIntent,
       graphCohesion,
     });
   }

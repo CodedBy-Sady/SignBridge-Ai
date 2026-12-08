@@ -75,6 +75,38 @@ export const BDSLW60_ENTRIES = [
   { id: 'W360', bn: 'দুর্বল', en: 'Weak', cat: 'medical', role: 'symptom', symptomPhrase: 'খুব দুর্বল' },
 ];
 
+// 10 Newly Integrated BdSL Signs (Responses, Courtesy, Emergency, Personal Needs, Actions)
+export const NEW_SIGNS_10 = [
+  { id: 'E1', bn: 'হ্যাঁ', en: 'YES', cat: 'response', role: 'affirmative' },
+  { id: 'E2', bn: 'না', en: 'NO', cat: 'response', role: 'negation' },
+  { id: 'E3', bn: 'ধন্যবাদ', en: 'THANK YOU', cat: 'courtesy', role: 'gratitude' },
+  { id: 'E4', bn: 'দুঃখিত', en: 'SORRY', cat: 'courtesy', role: 'apology' },
+  { id: 'E5', bn: 'অসুস্থ', en: 'SICK', cat: 'medical', role: 'illness_state' },
+  { id: 'E6', bn: 'টয়লেট', en: 'TOILET', cat: 'personal_need', role: 'toilet_place' },
+  { id: 'E7', bn: 'সাহায্য', en: 'HELP', cat: 'request', role: 'help_request' },
+  { id: 'E8', bn: 'বিপদ', en: 'DANGER', cat: 'emergency', role: 'emergency_state', severe: true },
+  { id: 'E9', bn: 'খাওয়া', en: 'EAT', cat: 'action', role: 'eat_action' },
+  { id: 'E10', bn: 'লাগবে', en: 'NEED', cat: 'need', role: 'need_modifier' },
+];
+
+// Everyday Live Conversation Signs from client BDSL_DICTIONARY
+export const EVERYDAY_LIVE_SIGNS = [
+  { id: 'L1', bn: 'আমি', en: 'I', cat: 'pronoun', role: 'pronoun_self' },
+  { id: 'L2', bn: 'তুমি', en: 'YOU', cat: 'pronoun', role: 'pronoun_other' },
+  { id: 'L3', bn: 'কোথায়', en: 'WHERE', cat: 'question', role: 'question_where' },
+  { id: 'L4', bn: 'কেমন', en: 'HOW', cat: 'question', role: 'question_how' },
+  { id: 'L5', bn: 'ভালো', en: 'GOOD', cat: 'state', role: 'positive_state' },
+  { id: 'L6', bn: 'ক্ষুধা', en: 'HUNGRY', cat: 'food_state', role: 'hunger_state' },
+  { id: 'L7', bn: 'থাকা', en: 'STAY', cat: 'action', role: 'stay_action' },
+  { id: 'L8', bn: 'যাওয়া', en: 'GO', cat: 'action', role: 'go_action' },
+];
+
+export const ALL_SIGN_ENTRIES = [
+  ...BDSLW60_ENTRIES,
+  ...NEW_SIGNS_10,
+  ...EVERYDAY_LIVE_SIGNS,
+];
+
 const normalizeKey = (value) =>
   String(value ?? '')
     .normalize('NFC')
@@ -84,7 +116,7 @@ const normalizeKey = (value) =>
 
 const LOOKUP_MAP = new Map();
 
-for (const entry of BDSLW60_ENTRIES) {
+for (const entry of ALL_SIGN_ENTRIES) {
   const canonical = {
     ...entry,
     bnNormalized: entry.bn.normalize('NFC'),
@@ -113,6 +145,35 @@ const EXTRA_ALIASES = {
   'looking mirror': 'W218',
   bucket: 'W219',
   'water bucket': 'W219',
+  me: 'L1',
+  ami: 'L1',
+  tumi: 'L2',
+  kothay: 'L3',
+  kemon: 'L4',
+  valo: 'L5',
+  bhalo: 'L5',
+  fine: 'L5',
+  khudha: 'L6',
+  live: 'L7',
+  thaka: 'L7',
+  jawa: 'L8',
+  ha: 'E1',
+  han: 'E1',
+  na: 'E2',
+  dhonnobad: 'E3',
+  thanks: 'E3',
+  dukkhito: 'E4',
+  osushtho: 'E5',
+  osustho: 'E5',
+  ill: 'E5',
+  toilet: 'E6',
+  washroom: 'E6',
+  restroom: 'E6',
+  sahajjo: 'E7',
+  bipod: 'E8',
+  emergency: 'E8',
+  khawa: 'E9',
+  lagbe: 'E10',
 };
 
 for (const [alias, id] of Object.entries(EXTRA_ALIASES)) {

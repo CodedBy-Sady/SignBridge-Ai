@@ -2,8 +2,8 @@ import { lookupSign } from './signDictionary.js';
 
 /**
  * Normalizes raw sign tokens (array or whitespace-delimited string),
- * preserves original order, removes consecutive duplicate signs,
- * and maps each token to its BDSLW60 dictionary entry and semantic bucket.
+ * preserves original order, removes consecutive duplicates while tracking emphasis repeats,
+ * and maps each token to its dictionary entry and semantic bucket.
  */
 export const mapRecognizedSigns = (glossTokens) => {
   const rawList = Array.isArray(glossTokens)
@@ -11,11 +11,16 @@ export const mapRecognizedSigns = (glossTokens) => {
     : String(glossTokens ?? '').trim().split(/\s+/);
 
   const orderedTokens = [];
+  const repeatCounts = new Map();
+
   for (const item of rawList) {
     const clean = String(item ?? '').trim();
     if (!clean) continue;
     const mapped = lookupSign(clean);
     if (!mapped) continue;
+
+    const key = mapped.id || mapped.bnNormalized.toLowerCase();
+    repeatCounts.set(key, (repeatCounts.get(key) || 0) + 1);
 
     const prev = orderedTokens[orderedTokens.length - 1];
     const isConsecutiveDuplicate =
@@ -35,11 +40,15 @@ export const mapRecognizedSigns = (glossTokens) => {
     const key = sign.id || sign.bnNormalized.toLowerCase();
     if (!seenKeys.has(key)) {
       seenKeys.add(key);
-      uniqueSigns.push(sign);
+      uniqueSigns.push({
+        ...sign,
+        repeatCount: repeatCounts.get(key) || 1,
+      });
     }
   }
 
   const buckets = {
+    // Existing BDSLW60 roles
     people: [],
     personRoles: [],
     medicalProfessionals: [],
@@ -55,6 +64,27 @@ export const mapRecognizedSigns = (glossTokens) => {
     places: [],
     householdItems: [],
     abstractConcepts: [],
+
+    // 10 New Signs & Everyday Live Signs
+    affirmatives: [],
+    negations: [],
+    gratitudes: [],
+    apologies: [],
+    illnessStates: [],
+    toiletPlaces: [],
+    helpRequests: [],
+    emergencyStates: [],
+    eatActions: [],
+    needModifiers: [],
+    pronounsSelf: [],
+    pronounsOther: [],
+    questionsWhere: [],
+    questionsHow: [],
+    positiveStates: [],
+    hungerStates: [],
+    stayActions: [],
+    goActions: [],
+
     unknown: [],
   };
 
@@ -107,6 +137,60 @@ export const mapRecognizedSigns = (glossTokens) => {
         break;
       case 'abstract_concept':
         buckets.abstractConcepts.push(sign);
+        break;
+      case 'affirmative':
+        buckets.affirmatives.push(sign);
+        break;
+      case 'negation':
+        buckets.negations.push(sign);
+        break;
+      case 'gratitude':
+        buckets.gratitudes.push(sign);
+        break;
+      case 'apology':
+        buckets.apologies.push(sign);
+        break;
+      case 'illness_state':
+        buckets.illnessStates.push(sign);
+        break;
+      case 'toilet_place':
+        buckets.toiletPlaces.push(sign);
+        break;
+      case 'help_request':
+        buckets.helpRequests.push(sign);
+        break;
+      case 'emergency_state':
+        buckets.emergencyStates.push(sign);
+        break;
+      case 'eat_action':
+        buckets.eatActions.push(sign);
+        break;
+      case 'need_modifier':
+        buckets.needModifiers.push(sign);
+        break;
+      case 'pronoun_self':
+        buckets.pronounsSelf.push(sign);
+        break;
+      case 'pronoun_other':
+        buckets.pronounsOther.push(sign);
+        break;
+      case 'question_where':
+        buckets.questionsWhere.push(sign);
+        break;
+      case 'question_how':
+        buckets.questionsHow.push(sign);
+        break;
+      case 'positive_state':
+        buckets.positiveStates.push(sign);
+        break;
+      case 'hunger_state':
+        buckets.hungerStates.push(sign);
+        break;
+      case 'stay_action':
+        buckets.stayActions.push(sign);
+        break;
+      case 'go_action':
+        buckets.goActions.push(sign);
         break;
       default:
         buckets.unknown.push(sign);
