@@ -372,3 +372,12 @@
 .animate-token-pop {
   animation: tokenPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+@keyframes btnShimmer {
+  0% { transform: translateX(-140%) skewX(-12deg); }
+  100% { transform: translateX(360%) skewX(-12deg); }
+}
+
+.animate-btn-shimmer {
+  animation: btnShimmer 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
