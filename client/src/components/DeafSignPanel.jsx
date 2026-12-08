@@ -13,11 +13,13 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  Bookmark,
 } from 'lucide-react';
 import { useWebcam } from '../hooks/useWebcam';
 import { useTextToSpeech } from '../hooks/useTextToSpeech';
 import { useMediaPipe } from '../hooks/useMediaPipe';
 import { SIGN_DICTIONARY, BDSL_DICTIONARY, aiService } from '../services/aiService';
+import { phraseAPI } from '../services/api';
 import { useAccessibility } from '../context/AccessibilityContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -49,8 +51,27 @@ export const DeafSignPanel = ({
   const [confidenceScore, setConfidenceScore] = useState(0.95);
   const [showDictionary, setShowDictionary] = useState(false);
   const [showSignGuide, setShowSignGuide] = useState(false);
+  const [savedPhrases, setSavedPhrases] = useState([]);
+  const [isSavingPhrase, setIsSavingPhrase] = useState(false);
 
   const canvasRef = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    phraseAPI
+      .getPhrases(signMode)
+      .then((res) => {
+        if (!cancelled) {
+          setSavedPhrases(res.data?.phrases || []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSavedPhrases([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [signMode]);
 
   const { activeGesture, confidence: liveConfidence, handCount } = useMediaPipe({
     videoRef,
@@ -200,6 +221,62 @@ export const DeafSignPanel = ({
     setCapturedTokens([]);
     setReconstructedSentence('');
     setStatusText('Message sent. Ready for next gesture.');
+  };
+
+  const handleSavePhrase = async () => {
+    if (!reconstructedSentence || isSavingPhrase) return;
+    setIsSavingPhrase(true);
+    try {
+      const title = capturedTokens.slice(0, 3).join(' + ') || reconstructedSentence.slice(0, 32);
+      const res = await phraseAPI.createPhrase({
+        title,
+        tokens: capturedTokens,
+        sentence_text: reconstructedSentence,
+        lang: signMode,
+        category: 'custom',
+      });
+      if (res.data?.phrase) {
+        setSavedPhrases((prev) => [res.data.phrase, ...prev]);
+        setStatusText(signMode === 'bdsl' ? 'বাক্যটি প্রিয় তালিকায় সেভ হয়েছে' : 'Phrase saved to bookmarks');
+      }
+    } catch {
+      const localPhrase = {
+        id: `local-phr-${Date.now()}`,
+        title: capturedTokens.slice(0, 3).join(' + ') || reconstructedSentence.slice(0, 32),
+        tokens_json: capturedTokens,
+        sentence_text: reconstructedSentence,
+        lang: signMode,
+        use_count: 0,
+      };
+      setSavedPhrases((prev) => [localPhrase, ...prev]);
+    } finally {
+      setIsSavingPhrase(false);
+    }
+  };
+
+  const handleUseSavedPhrase = async (phrase) => {
+    const tokens = Array.isArray(phrase.tokens_json) ? phrase.tokens_json : [];
+    setCapturedTokens(tokens);
+    setReconstructedSentence(phrase.sentence_text);
+    setConfidenceScore(0.98);
+    speak(phrase.sentence_text);
+    if (!String(phrase.id).startsWith('local-')) {
+      try {
+        const res = await phraseAPI.markPhraseUsed(phrase.id);
+        if (res.data?.phrase) {
+          setSavedPhrases((prev) => prev.map((p) => (p.id === phrase.id ? res.data.phrase : p)));
+        }
+      } catch {}
+    }
+  };
+
+  const handleDeleteSavedPhrase = async (id) => {
+    setSavedPhrases((prev) => prev.filter((p) => p.id !== id));
+    if (!String(id).startsWith('local-')) {
+      try {
+        await phraseAPI.deletePhrase(id);
+      } catch {}
+    }
   };
 
   const isRequestingCam = statusText === 'Requesting camera access...';
@@ -596,6 +673,17 @@ export const DeafSignPanel = ({
 
                 <button
                   type="button"
+                  onClick={handleSavePhrase}
+                  disabled={!reconstructedSentence || isSavingPhrase}
+                  title={signMode === 'bdsl' ? 'বাক্যটি সেভ করে রাখুন' : 'Save phrase to DB'}
+                  className="py-2 px-3 rounded-xl border border-slate-300 bg-white hover:bg-[#EEF0FF] hover:border-[#2F55E6] text-slate-700 font-bold text-xs transition-all flex items-center justify-center gap-1.5 disabled:opacity-40"
+                >
+                  <Bookmark className="w-3.5 h-3.5 text-[#2F55E6]" />
+                  <span>{signMode === 'bdsl' ? 'সেভ' : 'Save'}</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={handleCommitTurn}
                   disabled={!reconstructedSentence}
                   className={`py-2.5 px-5 rounded-xl text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 disabled:opacity-40 ${
@@ -611,6 +699,48 @@ export const DeafSignPanel = ({
             </div>
           </div>
         </div>
+
+        {/* Saved Phrases Quick Bookmark Bar */}
+        {savedPhrases.length > 0 && (
+          <div className="bg-white p-3.5 rounded-2xl border border-[#D9DDFB] space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <Bookmark className="w-3.5 h-3.5 text-[#2F55E6]" />
+                <span>{signMode === 'bdsl' ? 'সেভ করা দ্রুত বাক্যসমূহ (১-ক্লিক প্লে)' : 'Saved Quick Phrases (1-Tap Speak)'}</span>
+              </span>
+              <span className="text-[10px] font-bold text-slate-500">{savedPhrases.length} saved</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {savedPhrases.map((phrase) => (
+                <div
+                  key={phrase.id}
+                  className="inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-xl bg-[#F5F7FF] border border-[#E1E7FB] hover:border-[#2F55E6] transition-all"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleUseSavedPhrase(phrase)}
+                    className="text-xs font-bold text-slate-800 hover:text-[#2F55E6] flex items-center gap-1.5 text-left"
+                    title={phrase.sentence_text}
+                  >
+                    <Volume2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                    <span className="truncate max-w-[180px]">{phrase.title}</span>
+                    {phrase.use_count > 0 && (
+                      <span className="text-[10px] font-mono text-slate-400">({phrase.use_count})</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSavedPhrase(phrase.id)}
+                    className="p-0.5 text-slate-400 hover:text-rose-600 text-xs font-bold"
+                    aria-label={`Delete saved phrase ${phrase.title}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Quick Sign Vocabulary Trigger Bar */}
         <div className="bg-[#F5F7FF] p-3.5 rounded-2xl border border-[#E1E7FB] space-y-2.5">

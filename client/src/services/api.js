@@ -74,6 +74,13 @@ export const aiAPI = {
   synthesizeTTS: (text, lang = 'auto') => api.post('/ai/tts', { text, lang }, { responseType: 'blob', timeout: 10000 }),
 };
 
+export const phraseAPI = {
+  getPhrases: (lang = '') => api.get('/phrases', { params: lang ? { lang } : undefined }),
+  createPhrase: (data) => api.post('/phrases', data),
+  markPhraseUsed: (id) => api.patch(`/phrases/${id}/use`),
+  deletePhrase: (id) => api.delete(`/phrases/${id}`),
+};
+
 export const profileAPI = {
   getMyProfile: () => api.get('/profile/me'),
   updateMyProfile: (data) => api.put('/profile/me', data),
