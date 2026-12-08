@@ -1,6 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { sessionModel } from '../models/sessionModel.js';
 import { messageModel } from '../models/messageModel.js';
+import { analyticsModel } from '../models/analyticsModel.js';
 import { reconstructSentenceFromGlosses } from '../services/geminiService.js';
 
 export const startSession = async (req, res, next) => {
@@ -134,6 +135,20 @@ export const postMessage = async (req, res, next) => {
       finalContent: final_content,
       confidenceScore: confidence_score || 0.95
     });
+
+    if (input_type === 'sign_ai' && raw_content) {
+      const tokens = String(raw_content).trim().split(/\s+/).filter(Boolean);
+      if (tokens.length > 0) {
+        analyticsModel.recordEvents({
+          userId: req.user.id,
+          sessionId,
+          gestures: tokens,
+          lang,
+          confidence: confidence_score || 0.95,
+          source: 'session-turn'
+        }).catch(() => {});
+      }
+    }
 
     return res.status(201).json({
       success: true,

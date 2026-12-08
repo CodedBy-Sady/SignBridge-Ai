@@ -81,6 +81,11 @@ export const phraseAPI = {
   deletePhrase: (id) => api.delete(`/phrases/${id}`),
 };
 
+export const analyticsAPI = {
+  getSummary: () => api.get('/analytics/summary'),
+  logEvent: (data) => api.post('/analytics/events', data),
+};
+
 export const profileAPI = {
   getMyProfile: () => api.get('/profile/me'),
   updateMyProfile: (data) => api.put('/profile/me', data),

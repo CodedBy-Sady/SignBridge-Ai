@@ -13,9 +13,13 @@ import {
   Pencil,
   Check,
   X,
+  BarChart3,
+  Activity,
+  Bookmark,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { sessionAPI } from '../services/api';
+import { sessionAPI, analyticsAPI } from '../services/api';
 
 export const SessionHistoryPage = ({ onOpenAuth }) => {
   const { isAuthenticated } = useAuth();
@@ -28,6 +32,7 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
 
   const handleSelectSession = useCallback(async (session) => {
     setSelectedSession(session);
@@ -87,6 +92,16 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
     }, 220);
     return () => clearTimeout(timer);
   }, [isAuthenticated, searchQuery, fetchSessions]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    analyticsAPI
+      .getSummary()
+      .then((res) => {
+        if (res.data?.summary) setAnalytics(res.data.summary);
+      })
+      .catch(() => {});
+  }, [isAuthenticated, sessions.length]);
 
   const handleStartRename = () => {
     if (!selectedSession) return;
@@ -206,6 +221,76 @@ export const SessionHistoryPage = ({ onOpenAuth }) => {
             <span>New Live Dialogue</span>
           </Link>
         </div>
+
+        {/* Communication & Sign Analytics Dashboard */}
+        {analytics && (
+          <section aria-label="Sign Communication Analytics" className="space-y-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white p-4 rounded-2xl border border-[#E1E7FB] shadow-2xs flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-[#EEF0FF] text-[#2F55E6] shrink-0">
+                  <MessageSquare className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Conversations</p>
+                  <p className="text-xl font-black text-slate-900">{analytics.total_sessions}</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-[#E1E7FB] shadow-2xs flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 shrink-0">
+                  <Activity className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Signs Logged</p>
+                  <p className="text-xl font-black text-slate-900">
+                    {analytics.total_signs_logged}
+                    <span className="text-[11px] font-semibold text-slate-500 ml-1.5">
+                      ({analytics.language_breakdown?.bdsl || 0} BdSL / {analytics.language_breakdown?.asl || 0} ASL)
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-[#E1E7FB] shadow-2xs flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-sky-50 text-sky-600 shrink-0">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Avg Confidence</p>
+                  <p className="text-xl font-black text-slate-900">
+                    {Math.round((analytics.avg_confidence || 0) * 100)}%
+                  </p>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-[#E1E7FB] shadow-2xs flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 shrink-0">
+                  <Bookmark className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Saved Phrases</p>
+                  <p className="text-xl font-black text-slate-900">{analytics.total_saved_phrases}</p>
+                </div>
+              </div>
+            </div>
+
+            {analytics.top_gestures && analytics.top_gestures.length > 0 && (
+              <div className="bg-white px-4 py-3 rounded-2xl border border-[#E1E7FB] flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-bold text-slate-600 mr-1">Top Recognized Signs:</span>
+                {analytics.top_gestures.map((g, idx) => (
+                  <span
+                    key={`${g.gesture_label}-${idx}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F5F7FF] border border-[#E1E7FB] font-bold text-slate-800"
+                  >
+                    <span>{g.gesture_label}</span>
+                    <span className="text-[10px] uppercase text-[#2F55E6]">{g.lang}</span>
+                    <span className="text-[10px] text-slate-500">×{g.count}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="bg-white rounded-2xl border border-[#E1E7FB] shadow-sm overflow-hidden flex flex-col">
