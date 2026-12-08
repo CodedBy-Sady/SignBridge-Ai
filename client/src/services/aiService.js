@@ -187,25 +187,34 @@ class AIService {
       const cleanTokens = tokens.map((t) => String(t).trim()).filter(Boolean);
       let sentence;
       if (isBdSL) {
-        const joined = cleanTokens.join(' ');
-        if (cleanTokens.includes('ভালো') && cleanTokens.includes('কেমন')) {
-          sentence = 'আমি ভালো আছি, তুমি কেমন আছো?';
-        } else if (cleanTokens.includes('কোথায়') && cleanTokens.includes('থাকা')) {
-          sentence = 'তুমি কোথায় থাকো?';
-        } else if (cleanTokens.includes('কোথায়') && cleanTokens.includes('যাওয়া')) {
-          sentence = 'তুমি কোথায় যাচ্ছো?';
-        } else if (cleanTokens.includes('ক্ষুধা')) {
-          sentence = 'আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।';
-        } else if (cleanTokens.includes('কেমন')) {
-          sentence = 'তুমি কেমন আছো?';
-        } else if (cleanTokens.includes('ভালো')) {
-          sentence = 'আমি ভালো আছি।';
-        } else {
-          const medical = cleanTokens.some((t) => ['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল'].includes(t));
-          sentence = medical
-            ? `আমার জরুরি ${cleanTokens.join(' ও ')} প্রয়োজন, দয়া করে সাহায্য করুন।`
-            : `দয়া করে ${joined} সম্পর্কে একটু সাহায্য করুন।`;
+        const has = (w) => cleanTokens.includes(w);
+        const fam = cleanTokens.find((t) => ['বাবা', 'মা', 'ভাই', 'বোন', 'বৌ', 'চাচা', 'চাচী', 'দাদা/নানা', 'দাদী/নানী', 'কন্যা'].includes(t));
+        const foods = cleanTokens.filter((t) => ['চা', 'আম', 'আলু', 'আনারস', 'আঙ্গুর', 'আপেল', 'বিস্কুট', 'বরই', 'কেক', 'চাল', 'চিনি', 'চিপস', 'চকলেট', 'ডাল'].includes(t)).map((f) => (f === 'চা' ? 'এক কাপ চা' : f));
+        const parts = [];
+
+        if (has('ভালো') && has('কেমন')) parts.push('আমি ভালো আছি, তুমি কেমন আছো?');
+        else if (has('ভালো')) parts.push(fam ? `আমার ${fam} ভালো আছেন।` : has('তুমি') && !has('আমি') ? 'তুমি কি ভালো আছো?' : 'আমি ভালো আছি।');
+        else if (has('কেমন')) parts.push(fam ? `আমার ${fam} কেমন আছেন?` : 'তুমি কেমন আছো?');
+
+        if (has('কোথায়') && has('থাকা')) parts.push(fam ? `আমার ${fam} কোথায় থাকেন?` : 'তুমি কোথায় থাকো?');
+        else if (has('কোথায়') && has('যাওয়া')) parts.push(has('আমি') && !has('তুমি') ? 'আমি এখন কোথায় যাবো?' : 'তুমি কোথায় যাচ্ছো?');
+        else if (has('কোথায়')) parts.push(fam ? `আমার ${fam} কোথায় আছেন?` : has('ডাক্তার') ? 'ডাক্তার এখন কোথায় আছেন?' : 'তুমি এখন কোথায় আছো?');
+        else if (has('যাওয়া')) parts.push(has('তুমি') && !has('আমি') ? 'তুমি কি এখন যাচ্ছো?' : 'আমি এখন যাচ্ছি।');
+        else if (has('থাকা')) parts.push(has('তুমি') && !has('আমি') ? 'তুমি কি এখানেই থাকবে?' : 'আমি এখানেই থাকছি।');
+
+        if (has('দুর্বল') && has('ডাক্তার')) parts.push(`${fam ? `আমার ${fam}` : 'আমি'} অনেক দুর্বল বোধ করছি, দ্রুত একজন ডাক্তার ডাকুন।`);
+        else if (has('ডাক্তার')) parts.push(`${fam ? `আমার ${fam}-এর` : 'আমার'} জন্য জরুরি একজন ডাক্তার প্রয়োজন।`);
+        else if (has('দুর্বল')) parts.push(`${fam ? `আমার ${fam}` : 'আমার শরীর'} খুব দুর্বল লাগছে, একটু সাহায্য করুন।`);
+
+        if (has('ক্ষুধা')) {
+          parts.push(foods.length > 0 ? `আমার খুব ক্ষুধা লেগেছে, দয়া করে ${foods.join(' ও ')} দিন।` : 'আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।');
+        } else if (foods.length > 0) {
+          parts.push(has('খাওয়া') && has('তুমি') && !has('আমি') ? `তুমি কি ${foods.join(' ও ')} খাবে?` : `দয়া করে ${fam ? `আমার ${fam}-এর জন্য` : 'আমাকে'} ${foods.join(' ও ')} দিন।`);
+        } else if (has('খাওয়া')) {
+          parts.push(has('তুমি') && !has('আমি') ? 'তুমি কি কিছু খেয়েছো?' : 'আমি এখন কিছু খেতে চাই।');
         }
+
+        sentence = parts.length > 0 ? parts.join(' ') : `দয়া করে ${cleanTokens.join(' ও ')} সম্পর্কে একটু সাহায্য করুন।`;
       } else {
         sentence = `Could you please help me regarding: ${cleanTokens.join(' ').toLowerCase()}?`;
       }
