@@ -1,29 +1,41 @@
 {
-  "dataset": "BDSLW60 (arXiv:2402.08635)",
+  "dataset": "BDSLW60 (arXiv:2402.08635) + 10 New Signs + 8 Everyday Live Signs",
   "trainingType": "rule_and_knowledge_based_local_nlp",
   "note": "Knowledge-based sentence generation training/evaluation reference; recognition model weights are unchanged.",
-  "totalClasses": 60,
+  "totalClasses": 78,
   "knowledgeBaseStats": {
-    "twoSignCount": 30,
-    "threeSignCount": 10,
+    "twoSignCount": 49,
+    "threeSignCount": 18,
     "fourSignCount": 5,
     "fiveSignCount": 3,
     "longerCount": 2,
-    "totalCombinations": 50,
-    "mixedCategoryCount": 24
+    "extendedNewSignCount": 27,
+    "totalCombinations": 77,
+    "mixedCategoryCount": 51
   },
   "relationshipGraphStats": {
-    "totalNodes": 60,
-    "totalEdges": 710,
+    "totalNodes": 78,
+    "totalEdges": 911,
     "categoriesCovered": [
       "family",
       "food",
       "items",
       "household",
-      "medical"
+      "medical",
+      "response",
+      "courtesy",
+      "personal_need",
+      "request",
+      "emergency",
+      "action",
+      "need",
+      "pronoun",
+      "question",
+      "state",
+      "food_state"
     ]
   },
-  "totalTrainingExamples": 50,
+  "totalTrainingExamples": 77,
   "combinations": [
     {
       "testCaseId": "TC_001",
@@ -1051,6 +1063,535 @@
       "bestBengaliSentence": "আমার বাবা এবং মায়ের চোখ ওঠার সমস্যা হয়েছে। আমার বাবা এবং মায়ের চিকিৎসার জন্য একজন ডাক্তারের পরামর্শ প্রয়োজন। অ্যাপার্টমেন্ট-এ এসি প্রয়োজন।",
       "alternativeBengaliSentence": "বাবা ও মায়ের চোখ উঠেছে, ডাক্তারের চিকিৎসা দরকার এবং অ্যাপার্টমেন্টে এসি প্রয়োজন।",
       "confidenceScore": 0.92,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_051",
+      "comboId": "CE2_001",
+      "inputSignIds": [
+        "E1",
+        "E3"
+      ],
+      "inputLabels": [
+        "হ্যাঁ",
+        "ধন্যবাদ"
+      ],
+      "semanticCategory": "courtesy:affirmative+gratitude",
+      "relationshipDescription": "Affirmative + Gratitude",
+      "expectedMeaning": "Polite confirmation and thanks.",
+      "bestBengaliSentence": "হ্যাঁ, ধন্যবাদ।",
+      "alternativeBengaliSentence": "জি হ্যাঁ, আপনাকে ধন্যবাদ।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_052",
+      "comboId": "CE2_002",
+      "inputSignIds": [
+        "E2",
+        "E3"
+      ],
+      "inputLabels": [
+        "না",
+        "ধন্যবাদ"
+      ],
+      "semanticCategory": "courtesy:negation+gratitude",
+      "relationshipDescription": "Negation + Gratitude",
+      "expectedMeaning": "Polite refusal.",
+      "bestBengaliSentence": "না, ধন্যবাদ।",
+      "alternativeBengaliSentence": "না, এখন প্রয়োজন নেই, ধন্যবাদ।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_053",
+      "comboId": "CE2_003",
+      "inputSignIds": [
+        "E4",
+        "E2"
+      ],
+      "inputLabels": [
+        "দুঃখিত",
+        "না"
+      ],
+      "semanticCategory": "courtesy:apology+negation",
+      "relationshipDescription": "Apology + Negation",
+      "expectedMeaning": "Polite apology and refusal/inability.",
+      "bestBengaliSentence": "দুঃখিত, এটি সম্ভব নয়।",
+      "alternativeBengaliSentence": "দুঃখিত, আমি পারছি না।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_054",
+      "comboId": "CE2_004",
+      "inputSignIds": [
+        "E4",
+        "E3"
+      ],
+      "inputLabels": [
+        "দুঃখিত",
+        "ধন্যবাদ"
+      ],
+      "semanticCategory": "courtesy:apology+gratitude",
+      "relationshipDescription": "Apology + Gratitude",
+      "expectedMeaning": "Apologizing and thanking for help/patience.",
+      "bestBengaliSentence": "দুঃখিত, এবং আপনার সাহায্যের জন্য ধন্যবাদ।",
+      "alternativeBengaliSentence": "কষ্ট দেওয়ার জন্য দুঃখিত, অনেক ধন্যবাদ।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_055",
+      "comboId": "CE2_005",
+      "inputSignIds": [
+        "E5",
+        "E7"
+      ],
+      "inputLabels": [
+        "অসুস্থ",
+        "সাহায্য"
+      ],
+      "semanticCategory": "medical:illness+help",
+      "relationshipDescription": "Illness + Help Request",
+      "expectedMeaning": "Speaker is sick and asks for help.",
+      "bestBengaliSentence": "আমি অসুস্থ, দয়া করে আমাকে সাহায্য করুন।",
+      "alternativeBengaliSentence": "আমি অসুস্থ বোধ করছি, একটু সাহায্য দরকার।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_056",
+      "comboId": "CE2_006",
+      "inputSignIds": [
+        "E6",
+        "E10"
+      ],
+      "inputLabels": [
+        "টয়লেট",
+        "লাগবে"
+      ],
+      "semanticCategory": "personal_need:toilet+need",
+      "relationshipDescription": "Personal Need + Need Modifier",
+      "expectedMeaning": "Speaker needs to use the toilet.",
+      "bestBengaliSentence": "আমার টয়লেটে যেতে হবে।",
+      "alternativeBengaliSentence": "আমি একটু টয়লেট ব্যবহার করতে চাই।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_057",
+      "comboId": "CE2_007",
+      "inputSignIds": [
+        "E6",
+        "E7"
+      ],
+      "inputLabels": [
+        "টয়লেট",
+        "সাহায্য"
+      ],
+      "semanticCategory": "personal_need:toilet+help",
+      "relationshipDescription": "Personal Need + Help Request",
+      "expectedMeaning": "Speaker needs help finding or reaching the toilet.",
+      "bestBengaliSentence": "টয়লেটে যাওয়ার জন্য দয়া করে আমাকে একটু সাহায্য করুন।",
+      "alternativeBengaliSentence": "দয়া করে বলবেন টয়লেট কোন দিকে?",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_058",
+      "comboId": "CE2_008",
+      "inputSignIds": [
+        "E8",
+        "E7"
+      ],
+      "inputLabels": [
+        "বিপদ",
+        "সাহায্য"
+      ],
+      "semanticCategory": "emergency:danger+help",
+      "relationshipDescription": "Emergency + Help Request",
+      "expectedMeaning": "Speaker is in danger and urgently needs help.",
+      "bestBengaliSentence": "বিপদে পড়েছি, দয়া করে আমাকে সাহায্য করুন।",
+      "alternativeBengaliSentence": "জরুরি বিপদ হয়েছে, দ্রুত সাহায্য করুন।",
+      "confidenceScore": 0.99,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_059",
+      "comboId": "CE2_009",
+      "inputSignIds": [
+        "E9",
+        "E10"
+      ],
+      "inputLabels": [
+        "খাওয়া",
+        "লাগবে"
+      ],
+      "semanticCategory": "food:eat+need",
+      "relationshipDescription": "Eat Action + Need Modifier",
+      "expectedMeaning": "Speaker needs something to eat.",
+      "bestBengaliSentence": "আমার কিছু খাওয়া প্রয়োজন।",
+      "alternativeBengaliSentence": "আমি এখন কিছু খেতে চাই।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_060",
+      "comboId": "CE2_010",
+      "inputSignIds": [
+        "E9",
+        "E2"
+      ],
+      "inputLabels": [
+        "খাওয়া",
+        "না"
+      ],
+      "semanticCategory": "food:eat+negation",
+      "relationshipDescription": "Eat Action + Negation",
+      "expectedMeaning": "Speaker does not want to eat now.",
+      "bestBengaliSentence": "আমি এখন খেতে চাই না।",
+      "alternativeBengaliSentence": "না, এখন খাবো না।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_061",
+      "comboId": "CE2_011",
+      "inputSignIds": [
+        "E1",
+        "E9"
+      ],
+      "inputLabels": [
+        "হ্যাঁ",
+        "খাওয়া"
+      ],
+      "semanticCategory": "food:affirmative+eat",
+      "relationshipDescription": "Affirmative + Eat Action",
+      "expectedMeaning": "Confirming willingness to eat.",
+      "bestBengaliSentence": "হ্যাঁ, আমি খেতে চাই।",
+      "alternativeBengaliSentence": "হ্যাঁ, আমি এখন খাবো।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_062",
+      "comboId": "CE2_012",
+      "inputSignIds": [
+        "E4",
+        "E7"
+      ],
+      "inputLabels": [
+        "দুঃখিত",
+        "সাহায্য"
+      ],
+      "semanticCategory": "courtesy:apology+help",
+      "relationshipDescription": "Apology + Help Request",
+      "expectedMeaning": "Politely apologizing while asking for help.",
+      "bestBengaliSentence": "দুঃখিত, দয়া করে আমাকে একটু সাহায্য করবেন কি?",
+      "alternativeBengaliSentence": "কষ্ট দেওয়ার জন্য দুঃখিত, একটু সাহায্য দরকার।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_063",
+      "comboId": "CE2_013",
+      "inputSignIds": [
+        "E5",
+        "E10"
+      ],
+      "inputLabels": [
+        "অসুস্থ",
+        "লাগবে"
+      ],
+      "semanticCategory": "medical:illness+need",
+      "relationshipDescription": "Illness + Need Modifier",
+      "expectedMeaning": "Speaker is sick and needs care/attention.",
+      "bestBengaliSentence": "আমি অসুস্থ বোধ করছি, আমার একটু সহায়তা প্রয়োজন।",
+      "alternativeBengaliSentence": "আমি অসুস্থ, আমার চিকিৎসা প্রয়োজন।",
+      "confidenceScore": 0.92,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_064",
+      "comboId": "CE2_014",
+      "inputSignIds": [
+        "E3",
+        "E7"
+      ],
+      "inputLabels": [
+        "ধন্যবাদ",
+        "সাহায্য"
+      ],
+      "semanticCategory": "courtesy:gratitude+help",
+      "relationshipDescription": "Gratitude + Help",
+      "expectedMeaning": "Thanking someone for their help.",
+      "bestBengaliSentence": "আপনার সাহায্যের জন্য অনেক ধন্যবাদ।",
+      "alternativeBengaliSentence": "সাহায্য করার জন্য ধন্যবাদ।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_065",
+      "comboId": "CE2_015",
+      "inputSignIds": [
+        "L1",
+        "E5"
+      ],
+      "inputLabels": [
+        "আমি",
+        "অসুস্থ"
+      ],
+      "semanticCategory": "medical:self+illness",
+      "relationshipDescription": "First-person Subject + Illness",
+      "expectedMeaning": "Speaker feels sick.",
+      "bestBengaliSentence": "আমি অসুস্থ বোধ করছি।",
+      "alternativeBengaliSentence": "আমার শরীর ভালো লাগছে না, আমি অসুস্থ।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_066",
+      "comboId": "CE2_016",
+      "inputSignIds": [
+        "L3",
+        "E6"
+      ],
+      "inputLabels": [
+        "কোথায়",
+        "টয়লেট"
+      ],
+      "semanticCategory": "location:where+toilet",
+      "relationshipDescription": "Question Where + Toilet",
+      "expectedMeaning": "Asking politely where the toilet is.",
+      "bestBengaliSentence": "দয়া করে বলবেন, টয়লেট কোথায়?",
+      "alternativeBengaliSentence": "এখানে টয়লেট কোথায় আছে?",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_067",
+      "comboId": "CE2_017",
+      "inputSignIds": [
+        "E8",
+        "W358"
+      ],
+      "inputLabels": [
+        "বিপদ",
+        "ডাক্তার"
+      ],
+      "semanticCategory": "emergency:danger+doctor",
+      "relationshipDescription": "Emergency + Doctor",
+      "expectedMeaning": "Emergency situation requiring a doctor urgently.",
+      "bestBengaliSentence": "জরুরি বিপদ হয়েছে, দ্রুত একজন ডাক্তার প্রয়োজন।",
+      "alternativeBengaliSentence": "বিপদে পড়েছি, এখনই ডাক্তার ডাকা দরকার।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_068",
+      "comboId": "CE2_018",
+      "inputSignIds": [
+        "E2",
+        "W355"
+      ],
+      "inputLabels": [
+        "না",
+        "চিকিৎসা"
+      ],
+      "semanticCategory": "medical:negation+treatment",
+      "relationshipDescription": "Negation + Treatment",
+      "expectedMeaning": "Declining or not needing treatment right now.",
+      "bestBengaliSentence": "আমার এখন চিকিৎসা প্রয়োজন নেই।",
+      "alternativeBengaliSentence": "না, এখন চিকিৎসা নিতে চাই না।",
+      "confidenceScore": 0.94,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_069",
+      "comboId": "CE2_019",
+      "inputSignIds": [
+        "E1",
+        "W355"
+      ],
+      "inputLabels": [
+        "হ্যাঁ",
+        "চিকিৎসা"
+      ],
+      "semanticCategory": "medical:affirmative+treatment",
+      "relationshipDescription": "Affirmative + Treatment",
+      "expectedMeaning": "Confirming agreement to receive treatment.",
+      "bestBengaliSentence": "হ্যাঁ, আমি চিকিৎসা নিতে চাই।",
+      "alternativeBengaliSentence": "হ্যাঁ, আমার চিকিৎসা প্রয়োজন।",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_070",
+      "comboId": "CE3_001",
+      "inputSignIds": [
+        "L1",
+        "E5",
+        "E7"
+      ],
+      "inputLabels": [
+        "আমি",
+        "অসুস্থ",
+        "সাহায্য"
+      ],
+      "semanticCategory": "medical:self+illness+help",
+      "relationshipDescription": "Subject + Illness + Help Request",
+      "expectedMeaning": "Speaker is sick and requests help.",
+      "bestBengaliSentence": "আমি অসুস্থ, দয়া করে আমাকে সাহায্য করুন।",
+      "alternativeBengaliSentence": "আমি অসুস্থ বোধ করছি, অনুগ্রহ করে সাহায্য করুন।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_071",
+      "comboId": "CE3_002",
+      "inputSignIds": [
+        "L1",
+        "W358",
+        "E10"
+      ],
+      "inputLabels": [
+        "আমি",
+        "ডাক্তার",
+        "লাগবে"
+      ],
+      "semanticCategory": "medical:self+doctor+need",
+      "relationshipDescription": "Subject + Doctor + Need",
+      "expectedMeaning": "Speaker needs a doctor.",
+      "bestBengaliSentence": "আমার একজন ডাক্তার প্রয়োজন।",
+      "alternativeBengaliSentence": "আমি একজন ডাক্তার দেখাতে চাই।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_072",
+      "comboId": "CE3_003",
+      "inputSignIds": [
+        "L1",
+        "E6",
+        "E10"
+      ],
+      "inputLabels": [
+        "আমি",
+        "টয়লেট",
+        "লাগবে"
+      ],
+      "semanticCategory": "personal_need:self+toilet+need",
+      "relationshipDescription": "Subject + Toilet + Need",
+      "expectedMeaning": "Speaker needs to go to the toilet.",
+      "bestBengaliSentence": "আমার টয়লেটে যেতে হবে।",
+      "alternativeBengaliSentence": "আমি এখন টয়লেটে যেতে চাই।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_073",
+      "comboId": "CE3_004",
+      "inputSignIds": [
+        "E5",
+        "W358",
+        "E7"
+      ],
+      "inputLabels": [
+        "অসুস্থ",
+        "ডাক্তার",
+        "সাহায্য"
+      ],
+      "semanticCategory": "medical:illness+doctor+help",
+      "relationshipDescription": "Illness + Doctor + Help",
+      "expectedMeaning": "Medical emergency/assistance needed for a sick person.",
+      "bestBengaliSentence": "অসুস্থ ব্যক্তির জন্য দ্রুত একজন ডাক্তার প্রয়োজন।",
+      "alternativeBengaliSentence": "অসুস্থ অবস্থায় আছি, দ্রুত ডাক্তার দেখাতে সাহায্য করুন।",
+      "confidenceScore": 0.97,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_074",
+      "comboId": "CE3_005",
+      "inputSignIds": [
+        "L1",
+        "E9",
+        "E2"
+      ],
+      "inputLabels": [
+        "আমি",
+        "খাওয়া",
+        "না"
+      ],
+      "semanticCategory": "food:self+eat+negation",
+      "relationshipDescription": "Subject + Eat + Negation",
+      "expectedMeaning": "Speaker does not want to eat right now.",
+      "bestBengaliSentence": "আমি এখন খেতে চাই না।",
+      "alternativeBengaliSentence": "না, আমি এখন খাবো না।",
+      "confidenceScore": 0.98,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_075",
+      "comboId": "CE3_006",
+      "inputSignIds": [
+        "L2",
+        "E5",
+        "L4"
+      ],
+      "inputLabels": [
+        "তুমি",
+        "অসুস্থ",
+        "কেমন"
+      ],
+      "semanticCategory": "everyday:you+sick+how",
+      "relationshipDescription": "Listener + Illness + Question How",
+      "expectedMeaning": "Asking how the sick listener is feeling.",
+      "bestBengaliSentence": "তুমি কি অসুস্থ? এখন কেমন বোধ করছো?",
+      "alternativeBengaliSentence": "তুমি অসুস্থ, এখন কেমন আছো?",
+      "confidenceScore": 0.95,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_076",
+      "comboId": "CE3_007",
+      "inputSignIds": [
+        "L3",
+        "W358",
+        "E7"
+      ],
+      "inputLabels": [
+        "কোথায়",
+        "ডাক্তার",
+        "সাহায্য"
+      ],
+      "semanticCategory": "medical:where+doctor+help",
+      "relationshipDescription": "Where + Doctor + Help",
+      "expectedMeaning": "Asking for help to find where the doctor is.",
+      "bestBengaliSentence": "দয়া করে সাহায্য করবেন, ডাক্তার কোথায় আছেন?",
+      "alternativeBengaliSentence": "ডাক্তার কোথায় পাওয়া যাবে, একটু সাহায্য করুন।",
+      "confidenceScore": 0.96,
+      "ambiguityStatus": "clear"
+    },
+    {
+      "testCaseId": "TC_077",
+      "comboId": "CE3_008",
+      "inputSignIds": [
+        "W355",
+        "E5",
+        "E10"
+      ],
+      "inputLabels": [
+        "চিকিৎসা",
+        "অসুস্থ",
+        "লাগবে"
+      ],
+      "semanticCategory": "medical:treatment+illness+need",
+      "relationshipDescription": "Treatment + Illness + Need",
+      "expectedMeaning": "Speaker is sick and needs medical treatment.",
+      "bestBengaliSentence": "আমি অসুস্থ বোধ করছি। আমার চিকিৎসা প্রয়োজন।",
+      "alternativeBengaliSentence": "অসুস্থতার জন্য আমার দ্রুত চিকিৎসা দরকার।",
+      "confidenceScore": 0.97,
       "ambiguityStatus": "clear"
     }
   ]

@@ -568,15 +568,6 @@ export const reconstructSentenceFromGlosses = async (glossTokens, _conversationH
     hasEverydaySign;
 
   if (isBangla) {
-    if (hasEverydaySign) {
-      return {
-        sentence: buildNaturalBanglaSentence(tokenArray),
-        confidence: 0.94,
-        source: 'bdsl-everyday-nlg',
-        status: 'matched',
-        lang: 'bn',
-      };
-    }
     return generateContextualBengaliSentence(tokenArray);
   }
 

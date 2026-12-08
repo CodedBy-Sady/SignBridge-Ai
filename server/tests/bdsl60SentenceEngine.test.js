@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reconstructSentenceFromGlosses } from '../services/geminiService.js';
-import { BDSLW60_ENTRIES } from '../services/bengaliNlp/signDictionary.js';
+import { BDSLW60_ENTRIES, NEW_SIGNS_10 } from '../services/bengaliNlp/signDictionary.js';
 import { getGraphStats } from '../services/bengaliNlp/signRelationshipGraph.js';
 import { getKnowledgeBaseStats } from '../services/bengaliNlp/combinationKnowledgeBase.js';
 
@@ -91,18 +91,73 @@ await runCheck('Partial known + unknown sign', async () => {
 });
 
 await runCheck('Overly fragmented 5 unrelated domains -> ambiguous', async () => {
-  const res = await reconstructSentenceFromGlosses(['ডাক্তার', 'আম', 'জুতা', 'এসি', 'দেনাদার'], [], 'bdsl');
+  const res = await reconstructSentenceFromGlosses(['ডাক্তার', 'আম', 'জুতা', 'এসি', 'দেনাদার', 'টয়লেট'], [], 'bdsl');
   assert.equal(res.status, 'ambiguous');
-  ambiguousCases.push({ id: 'EDGE_FRAGMENTED', labels: ['ডাক্তার', 'আম', 'জুতা', 'এসি', 'দেনাদার'], sentence: res.sentence, status: res.status });
+  ambiguousCases.push({ id: 'EDGE_FRAGMENTED', labels: ['ডাক্তার', 'আম', 'জুতা', 'এসি', 'দেনাদার', 'টয়লেট'], sentence: res.sentence, status: res.status });
 });
+
+// 4. All 10 New Signs individually (BN & EN)
+for (const ns of NEW_SIGNS_10) {
+  await runCheck(`New sign [${ns.id}: ${ns.bn} / ${ns.en}]`, async () => {
+    const bnRes = await reconstructSentenceFromGlosses([ns.bn], [], 'bdsl');
+    const enRes = await reconstructSentenceFromGlosses([ns.en], [], 'bdsl');
+    assert.ok(bnRes.sentence.length > 0, 'Empty BN output for new sign');
+    assert.equal(bnRes.sentence, enRes.sentence, 'BN/EN mismatch for new sign');
+    assert.match(bnRes.sentence, /[।?]$/, 'Missing punctuation');
+  });
+}
+
+// 5. Prompt-specified examples & order invariance & polarity
+const promptExamples = [
+  { tokens: ['আমি', 'অসুস্থ'], expected: 'আমি অসুস্থ বোধ করছি।' },
+  { tokens: ['আমি', 'অসুস্থ', 'সাহায্য'], expected: 'আমি অসুস্থ, দয়া করে আমাকে সাহায্য করুন।' },
+  { tokens: ['অসুস্থ', 'আমি', 'সাহায্য'], expected: 'আমি অসুস্থ, দয়া করে আমাকে সাহায্য করুন।' },
+  { tokens: ['সাহায্য', 'অসুস্থ', 'আমি'], expected: 'আমি অসুস্থ, দয়া করে আমাকে সাহায্য করুন।' },
+  { tokens: ['আমি', 'ডাক্তার', 'লাগবে'], expected: 'আমার একজন ডাক্তার প্রয়োজন।' },
+  { tokens: ['আমি', 'টয়লেট', 'লাগবে'], expected: 'আমার টয়লেটে যেতে হবে।' },
+  { tokens: ['কোথায়', 'টয়লেট'], expected: 'দয়া করে বলবেন, টয়লেট কোথায়?' },
+  { tokens: ['বিপদ', 'সাহায্য'], expected: 'বিপদে পড়েছি, দয়া করে আমাকে সাহায্য করুন।' },
+  { tokens: ['অসুস্থ', 'ডাক্তার', 'সাহায্য'], expected: 'অসুস্থ ব্যক্তির জন্য দ্রুত একজন ডাক্তার প্রয়োজন।' },
+  { tokens: ['খাওয়া', 'লাগবে'], expected: 'আমার কিছু খাওয়া প্রয়োজন।' },
+  { tokens: ['আমি', 'খাওয়া', 'না'], expected: 'আমি এখন খেতে চাই না।' },
+  { tokens: ['হ্যাঁ', 'ধন্যবাদ'], expected: 'হ্যাঁ, ধন্যবাদ।' },
+  { tokens: ['না', 'ধন্যবাদ'], expected: 'না, ধন্যবাদ।' },
+  { tokens: ['দুঃখিত', 'ধন্যবাদ'], expected: 'দুঃখিত, এবং আপনার সাহায্যের জন্য ধন্যবাদ।' },
+  { tokens: ['হ্যাঁ', 'চিকিৎসা'], expected: 'হ্যাঁ, আমি চিকিৎসা নিতে চাই।' },
+  { tokens: ['না', 'চিকিৎসা'], expected: 'আমার এখন চিকিৎসা প্রয়োজন নেই।' },
+  { tokens: ['তুমি', 'অসুস্থ', 'কেমন'], expected: 'তুমি কি অসুস্থ? এখন কেমন বোধ করছো?' },
+  { tokens: [], expected: '' },
+];
+
+for (const ex of promptExamples) {
+  await runCheck(`Prompt check [${ex.tokens.join(' + ') || 'EMPTY'}]`, async () => {
+    const res = await reconstructSentenceFromGlosses(ex.tokens, [], 'bdsl');
+    assert.equal(res.sentence, ex.expected);
+  });
+}
+
+// 6. Systematic 10 x 60 cross-relationship evaluation (all 600 pairs)
+let crossPairsEvaluated = 0;
+for (const ns of NEW_SIGNS_10) {
+  for (const cls of metadata.classes) {
+    crossPairsEvaluated++;
+    await runCheck(`10x60 [${ns.bn} + ${cls.bn}]`, async () => {
+      const res = await reconstructSentenceFromGlosses([ns.bn, cls.bn], [], 'bdsl');
+      assert.ok(res.sentence.length > 0, 'Empty 10x60 output');
+      assert.match(res.sentence, /[।?]$/, 'Missing ending punctuation in 10x60');
+      assert.ok(!/(\sও\s){2,}/.test(res.sentence), 'Repetitive ও in 10x60');
+    });
+  }
+}
 
 const graphStats = getGraphStats();
 const kbStats = getKnowledgeBaseStats();
 
 console.log('=== BDSLW60 SENTENCE ENGINE TEST REPORT ===');
-console.log('Total Signs Analyzed:', BDSLW60_ENTRIES.length);
+console.log('Total Signs Analyzed:', BDSLW60_ENTRIES.length, '+ 10 New Signs + 8 Everyday Signs =', graphStats.totalNodes);
 console.log('Graph Nodes / Edges:', graphStats.totalNodes, '/', graphStats.totalEdges);
 console.log('KB Breakdown:', JSON.stringify(kbStats));
+console.log('10x60 Cross-Relationships Evaluated:', crossPairsEvaluated);
 console.log('Training Examples:', trainingDataset.totalTrainingExamples);
 console.log('Total Tests:', totalTests, '| Passed:', passedTests, '| Failed:', failures.length);
 console.log('Ambiguous/Partial Cases:', ambiguousCases.length);
