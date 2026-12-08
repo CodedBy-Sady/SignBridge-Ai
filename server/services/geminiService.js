@@ -1,14 +1,5 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import dotenv from 'dotenv';
-
-dotenv.config();
-
-const apiKey = process.env.GEMINI_API_KEY;
-let genAI = null;
-
-if (apiKey && apiKey !== 'YOUR_GEMINI_API_KEY') {
-  genAI = new GoogleGenerativeAI(apiKey);
-}
+import { generateContextualBengaliSentence } from './bengaliNlp/sentenceGenerator.js';
+import { lookupSign } from './bengaliNlp/signDictionary.js';
 
 const BDSL_FAMILY_SET = new Set(['বাবা', 'মা', 'ভাই', 'বোন', 'বৌ', 'চাচা', 'চাচী', 'দাদা/নানা', 'দাদী/নানী', 'দেবর', 'দুলাভাই', 'কন্যা', 'আত্মীয়']);
 const BDSL_MEDICAL_SET = new Set(['ডাক্তার', 'চিকিৎসা', 'দুর্বল', 'ব্যান্ডেজ', 'ক্যাপসুল', 'ডেঙ্গু', 'বাত', 'চোখ ওঠা', 'দংশন', 'এইডস']);
@@ -436,120 +427,46 @@ const buildNaturalEnglishSentence = (tokens) => {
   return `Excuse me, I am trying to communicate: ${clean}.`;
 };
 
-/**
- * Fallback linguistic reconstructor for isolated sign language glosses
- * when GEMINI_API_KEY is not configured or offline.
- */
-const fallbackReconstruct = (glosses, isBangla = false) => {
-  const tokens = Array.isArray(glosses)
-    ? glosses.map((t) => String(t).trim()).filter(Boolean)
-    : String(glosses).trim().split(/\s+/).filter(Boolean);
+export const reconstructSentenceFromGlosses = async (glossTokens, _conversationHistory = [], lang = 'asl') => {
+  const tokenArray = Array.isArray(glossTokens)
+    ? glossTokens.map((t) => String(t ?? '').trim()).filter(Boolean)
+    : String(glossTokens ?? '').trim().split(/\s+/).filter(Boolean);
 
-  if (tokens.length === 0) {
-    return isBangla ? 'নমস্কার / আসসালামু আলাইকুম।' : 'Hello.';
-  }
-
-  if (isBangla) {
-    const cleanStr = tokens.join(' ');
-    const exactPhrases = {
-      'ডাক্তার চিকিৎসা দুর্বল': 'আমার শরীর খুব দুর্বল লাগছে, চিকিৎসার জন্য জরুরি একজন ডাক্তার প্রয়োজন।',
-      'বাবা মা': 'আমার বাবা এবং মা আমার সাথে আছেন।',
-      'মা চা': 'দয়া করে আমার মায়ের জন্য এক কাপ চা দিন।',
-      'বাবা চা': 'দয়া করে আমার বাবার জন্য এক কাপ চা দিন।',
-      'ভাই বোন': 'তিনি আমার ভাই ও বোন।',
-      'চিকিৎসা ব্যান্ডেজ': 'আমার ক্ষতস্থানে ব্যান্ডেজ ও জরুরি চিকিৎসা প্রয়োজন।',
-      'তুমি কেমন': 'তুমি কেমন আছো?',
-      'আমি ভালো': 'আমি ভালো আছি।',
-      'আমি ভালো তুমি কেমন': 'আমি ভালো আছি, তুমি কেমন আছো?',
-      'তুমি কেমন আমি ভালো': 'আমি ভালো আছি, তুমি কেমন আছো?',
-      'তুমি কোথায় থাকা': 'তুমি কোথায় থাকো?',
-      'তুমি কোথায় যাওয়া': 'তুমি কোথায় যাচ্ছো?',
-      'আমি ক্ষুধা': 'আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।',
-      'আমি খাওয়া': 'আমি এখন কিছু খেতে চাই।',
-    };
-    if (exactPhrases[cleanStr]) {
-      return exactPhrases[cleanStr];
-    }
-    return buildNaturalBanglaSentence(tokens);
-  }
-
-  return buildNaturalEnglishSentence(tokens);
-};
-
-export const reconstructSentenceFromGlosses = async (glossTokens, conversationHistory = [], lang = 'asl') => {
-  const glossInput = Array.isArray(glossTokens) ? glossTokens.join(' ') : String(glossTokens);
-
-  if (!glossInput || !glossInput.trim()) {
+  if (tokenArray.length === 0) {
     return {
       sentence: '',
       confidence: 0,
-      source: 'empty'
+      source: 'empty',
     };
   }
 
-  // Detect whether target is Bangla / BdSL
-  const isBangla = lang.toLowerCase() === 'bdsl' || 
-                   lang.toLowerCase() === 'bn' || 
-                   /[\u0980-\u09FF]/.test(glossInput);
+  const normalizedLang = String(lang || 'asl').toLowerCase();
+  const hasKnownBdslSign = tokenArray.some((t) => lookupSign(t)?.known);
+  const hasEverydaySign = tokenArray.some((t) => BDSL_EVERYDAY_SET.has(t));
+  const isBangla =
+    normalizedLang === 'bdsl' ||
+    normalizedLang === 'bn' ||
+    /[\u0980-\u09FF]/.test(tokenArray.join(' ')) ||
+    hasKnownBdslSign ||
+    hasEverydaySign;
 
-  // If Gemini API is available, invoke it
-  if (genAI) {
-    try {
-      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-
-      let prompt = '';
-      if (isBangla) {
-        prompt = `You are the linguistic translation engine for SignBridge AI, an assistive communication system for deaf individuals.
-A deaf user produced the following Bangla Sign Language (BdSL) sign tokens:
-"${glossInput}"
-
-Recent conversation context:
-${conversationHistory.slice(-3).map(m => `${m.sender_role}: ${m.final_content}`).join('\n') || 'None'}
-
-TASK:
-Convert these isolated Bangla sign language words into a single natural, polite, and grammatically complete Bengali sentence (বাংলা বাক্য).
-The sentence will be vocalized to hearing people in Bangladesh via Text-to-Speech.
-Examples:
-- ["ডাক্তার", "চিকিৎসা", "দুর্বল"] -> "আমার শরীর খুব দুর্বল লাগছে, চিকিৎসার জন্য একজন ডাক্তার ডাকুন।"
-- ["তুমি", "কোথায়", "থাকা"] -> "তুমি কোথায় থাকো?"
-- ["তুমি", "কোথায়", "যাওয়া"] -> "তুমি কোথায় যাচ্ছো?"
-- ["আমি", "ভালো", "তুমি", "কেমন"] -> "আমি ভালো আছি, তুমি কেমন আছো?"
-- ["আমি", "ক্ষুধা"] -> "আমার খুব ক্ষুধা লেগেছে, কিছু খেতে চাই।"
-- ["বাবা", "অসুস্থ", "হাসপাতাল"] -> "আমার বাবা খুব অসুস্থ, তাকে দ্রুত হাসপাতালে নেওয়া দরকার।"
-
-Do NOT include English explanations, notes, or quotation marks. Output ONLY the reconstructed Bengali sentence.`;
-      } else {
-        prompt = `You are the linguistic translation engine for SignBridge AI, an assistive communication system for deaf individuals.
-A deaf user produced the following American Sign Language (ASL) gloss tokens:
-"${glossInput}"
-
-Recent conversation context:
-${conversationHistory.slice(-3).map(m => `${m.sender_role}: ${m.final_content}`).join('\n') || 'None'}
-
-TASK:
-Convert these isolated sign language glosses into a single natural, grammatically correct, polite English sentence representing what the deaf speaker wants to communicate.
-Do NOT include explanations, notes, or quotes. Output ONLY the reconstructed sentence.`;
-      }
-
-      const result = await model.generateContent(prompt);
-      const text = result.response.text().trim().replace(/^["']|["']$/g, '');
-
+  if (isBangla) {
+    if (hasEverydaySign) {
       return {
-        sentence: text,
-        confidence: 0.95,
-        source: 'gemini-1.5-flash',
-        lang: isBangla ? 'bn' : 'en'
+        sentence: buildNaturalBanglaSentence(tokenArray),
+        confidence: 0.94,
+        source: 'bdsl-everyday-nlg',
+        status: 'matched',
+        lang: 'bn',
       };
-    } catch (error) {
-      console.warn('[Gemini API Notice] Fallback used due to:', error.message);
     }
+    return generateContextualBengaliSentence(tokenArray);
   }
 
-  // Deterministic high-quality fallback
   return {
-    sentence: fallbackReconstruct(glossTokens, isBangla),
-    confidence: 0.90,
-    source: 'linguistic-heuristics-fallback',
-    lang: isBangla ? 'bn' : 'en'
+    sentence: buildNaturalEnglishSentence(tokenArray),
+    confidence: 0.92,
+    source: 'asl-local-engine',
+    lang: 'en',
   };
 };

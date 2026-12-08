@@ -182,7 +182,7 @@ class AIService {
       const response = await aiAPI.reconstructSentence(tokens, history, lang);
       return response.data.data;
     } catch (error) {
-      console.error('[AIService] Sentence reconstruction request failed:', error);
+      console.error('[AIService] Local sentence generation request failed:', error);
       const isBdSL = lang === 'bdsl' || /[\u0980-\u09FF]/.test(tokens.join(' '));
       const cleanTokens = tokens.map((t) => String(t).trim()).filter(Boolean);
       let sentence;
