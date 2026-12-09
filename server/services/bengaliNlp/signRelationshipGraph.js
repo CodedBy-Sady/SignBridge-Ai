@@ -24,6 +24,7 @@ const DOCTOR_ID = 'W358';
 const TREATMENT_ID = 'W355';
 const BANDAGE_ID = 'W353';
 const CAPSULE_ID = 'W354';
+const MEDICINE_ID = 'L9';
 
 const nodes = new Map();
 const edges = [];
@@ -62,6 +63,7 @@ for (const famId of FAMILY_PEOPLE_IDS) {
   addEdge(famId, TREATMENT_ID, 'REQUIRES_TREATMENT', 0.94, 'Family member needs treatment');
   addEdge(famId, BANDAGE_ID, 'NEEDS', 0.84, 'Family member needs bandage');
   addEdge(famId, CAPSULE_ID, 'NEEDS', 0.88, 'Family member needs medicine capsule');
+  addEdge(famId, MEDICINE_ID, 'NEEDS', 0.9, 'Family member needs medicine');
 
   // Family -> Food & Tea
   addEdge(famId, TEA_ID, 'CONSUMES', 0.9, 'Family member wants/needs tea');
@@ -114,11 +116,14 @@ for (const condId of MEDICAL_CONDITION_IDS) {
 addEdge(DOCTOR_ID, TREATMENT_ID, 'RELATED_TO', 0.96, 'Doctor provides medical treatment');
 addEdge(TREATMENT_ID, DOCTOR_ID, 'REQUIRES_PROFESSIONAL', 0.96, 'Treatment involves consulting a doctor');
 addEdge(DOCTOR_ID, CAPSULE_ID, 'RELATED_TO', 0.88, 'Doctor prescribes capsule medicine');
+addEdge(DOCTOR_ID, MEDICINE_ID, 'RELATED_TO', 0.9, 'Doctor prescribes medicine');
 addEdge(TREATMENT_ID, CAPSULE_ID, 'USED_WITH', 0.88, 'Treatment includes capsule');
+addEdge(TREATMENT_ID, MEDICINE_ID, 'USED_WITH', 0.9, 'Treatment includes medicine');
 addEdge(TREATMENT_ID, BANDAGE_ID, 'USED_WITH', 0.88, 'Treatment includes bandage');
 addEdge('W359', BANDAGE_ID, 'NEEDS', 0.93, 'Bite wound requires bandage');
 for (const cId of ['W352', 'W356', 'W357', 'W360']) {
   addEdge(cId, CAPSULE_ID, 'NEEDS', 0.86, 'Medical condition may need capsule medicine');
+  addEdge(cId, MEDICINE_ID, 'NEEDS', 0.88, 'Medical condition may need medicine');
 }
 
 // 3. Food & Drink relationships
@@ -212,7 +217,7 @@ for (const fId of [...FOOD_FRUIT_IDS, ...FOOD_SNACK_IDS, ...FOOD_STAPLE_IDS, TEA
 addEdge('E9', 'E10', 'NEEDS', 0.94, 'Need to eat');
 addEdge('E9', 'L6', 'RELATED_TO', 0.95, 'Hunger relates to eating');
 // E10 (লাগবে / NEED) <-> Doctor, Treatment, Supplies, Clothing, Grooming, Household
-for (const itemId of [DOCTOR_ID, TREATMENT_ID, BANDAGE_ID, CAPSULE_ID, ...CLOTHING_IDS, ...GROOMING_IDS, ...HOUSEHOLD_ITEM_IDS]) {
+for (const itemId of [DOCTOR_ID, TREATMENT_ID, BANDAGE_ID, CAPSULE_ID, MEDICINE_ID, ...CLOTHING_IDS, ...GROOMING_IDS, ...HOUSEHOLD_ITEM_IDS]) {
   addEdge(itemId, 'E10', 'NEEDS', 0.9, 'Item/care is needed');
 }
 // E1 (হ্যাঁ), E2 (না), E3 (ধন্যবাদ), E4 (দুঃখিত)
@@ -227,10 +232,13 @@ for (const actId of [TREATMENT_ID, DOCTOR_ID, 'E9', 'E7']) {
   addEdge('E2', actId, 'RELATED_TO', 0.88, 'Negating action/care');
 }
 // L1 (আমি) & L2 (তুমি)
-for (const targetId of ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', DOCTOR_ID, TREATMENT_ID, 'W360']) {
+for (const targetId of ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', DOCTOR_ID, TREATMENT_ID, MEDICINE_ID, 'W360']) {
   addEdge('L1', targetId, 'SUBJECT_OF', 0.9, 'First-person subject');
   addEdge('L2', targetId, 'SUBJECT_OF', 0.88, 'Second-person subject');
 }
+addEdge('E5', MEDICINE_ID, 'NEEDS', 0.92, 'Sick person needs medicine');
+addEdge('E7', MEDICINE_ID, 'RELATED_TO', 0.88, 'Help getting medicine');
+addEdge('L3', MEDICINE_ID, 'RELATED_TO', 0.88, 'Where to get medicine');
 addEdge('L3', DOCTOR_ID, 'RELATED_TO', 0.92, 'Where is doctor');
 addEdge('L3', 'L7', 'RELATED_TO', 0.92, 'Where do you live');
 addEdge('L3', 'L8', 'RELATED_TO', 0.92, 'Where are you going');

@@ -17,7 +17,7 @@ export const useMediaPipe = ({ videoRef, canvasRef, onGestureDetected, enabled =
   const onGestureDetectedRef = useRef(onGestureDetected);
   const handsRef = useRef(null);
   const animFrameIdRef = useRef(null);
-  const stabilizerRef = useRef(new GestureStabilizer(1350, 2400, 950));
+  const stabilizerRef = useRef(new GestureStabilizer(750, 1800, 550));
   const isSendingFrameRef = useRef(false);
   const lastAiCheckRef = useRef(0);
   const isAiInFlightRef = useRef(false);
