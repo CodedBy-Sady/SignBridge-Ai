@@ -502,12 +502,12 @@ export const classifyLandmarks = (multiHandLandmarks, lang = 'asl') => {
 
 /**
  * Time-based Temporal Gesture Stabilizer
- * Requires a gesture to remain consistently active for `holdMs` (default 1350ms)
+ * Requires a gesture to remain consistently active for `holdMs` (default 750ms)
  * so hand-movement transitions never add accidental tokens, plus a post-capture
- * `transitionCooldownMs` settle window (default 950ms) before starting the next sign.
+ * `transitionCooldownMs` settle window (default 550ms) before starting the next sign.
  */
 export class GestureStabilizer {
-  constructor(holdMs = 1350, cooldownMs = 2400, transitionCooldownMs = 950) {
+  constructor(holdMs = 750, cooldownMs = 1800, transitionCooldownMs = 550) {
     this.holdMs = holdMs;
     this.cooldownMs = cooldownMs;
     this.transitionCooldownMs = transitionCooldownMs;

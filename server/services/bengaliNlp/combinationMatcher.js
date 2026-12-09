@@ -53,7 +53,7 @@ export const buildMedicalClauses = (buckets, subject, flags, intent) => {
     return ['তুমি কি অসুস্থ বোধ করছো?'];
   }
 
-  // Handle explicit medical negation (e.g., না + চিকিৎসা, না + ডাক্তার)
+  // Handle explicit medical negation (e.g., না + চিকিৎসা, না + ডাক্তার, না + ওষুধ)
   if (signals.hasNo && !hasSick && !hasWeak && conditions.length === 0) {
     if (hasTreatment && hasDoctor) {
       return [`${subject.subjectPossessive} এখন ডাক্তার বা চিকিৎসা প্রয়োজন নেই।`];
@@ -64,14 +64,22 @@ export const buildMedicalClauses = (buckets, subject, flags, intent) => {
     if (hasDoctor) {
       return [`${subject.subjectPossessive} এখন ডাক্তার প্রয়োজন নেই।`];
     }
+    if (medicalSupplies.length > 0) {
+      const noSupplyText = formatNaturalList(formatDisplayItems(medicalSupplies, true));
+      return [`${subject.subjectPossessive} এখন ${noSupplyText} প্রয়োজন নেই।`];
+    }
   }
 
-  // Handle location question for doctor (e.g., কোথায় + ডাক্তার + সাহায্য)
+  // Handle location question for doctor or medical supplies (e.g., কোথায় + ডাক্তার, কোথায় + ওষুধ)
   if (signals.hasWhere && hasDoctor) {
     if (signals.hasHelp) {
       return ['দয়া করে সাহায্য করবেন, ডাক্তার কোথায় আছেন?'];
     }
     return ['দয়া করে বলবেন, ডাক্তার কোথায় আছেন?'];
+  }
+  if (signals.hasWhere && medicalSupplies.length > 0 && !hasTreatment && !hasSick && !hasWeak && conditions.length === 0) {
+    const whereSupplyText = formatNaturalList(formatDisplayItems(medicalSupplies, true));
+    return [`দয়া করে বলবেন, ${whereSupplyText} কোথায় পাওয়া যাবে?`];
   }
 
   // 1. State/symptom/condition description
@@ -457,6 +465,15 @@ export const buildEverydayCourtesyClauses = (buckets, subject, intent) => {
   }
   if (signals.hasNeed) {
     return [`${subject.subjectPossessive} একটু সাহায্য প্রয়োজন।`];
+  }
+  if (signals.hasSelf && signals.hasOther) {
+    return ['আমি এবং তুমি এখন কথা বলছি।'];
+  }
+  if (signals.hasSelf) {
+    return ['আমি এখানে আছি, কিছু বলতে চাই।'];
+  }
+  if (signals.hasOther) {
+    return ['তুমি কি আমার কথা বুঝতে পারছো?'];
   }
 
   return sentences;

@@ -99,6 +99,7 @@ export const EVERYDAY_LIVE_SIGNS = [
   { id: 'L6', bn: 'ক্ষুধা', en: 'HUNGRY', cat: 'food_state', role: 'hunger_state' },
   { id: 'L7', bn: 'থাকা', en: 'STAY', cat: 'action', role: 'stay_action' },
   { id: 'L8', bn: 'যাওয়া', en: 'GO', cat: 'action', role: 'go_action' },
+  { id: 'L9', bn: 'ওষুধ', en: 'MEDICINE', cat: 'medical', role: 'medical_supply', measure: 'ওষুধ' },
 ];
 
 export const ALL_SIGN_ENTRIES = [
@@ -174,6 +175,9 @@ const EXTRA_ALIASES = {
   emergency: 'E8',
   khawa: 'E9',
   lagbe: 'E10',
+  medicine: 'L9',
+  oshudh: 'L9',
+  osudh: 'L9',
 };
 
 for (const [alias, id] of Object.entries(EXTRA_ALIASES)) {

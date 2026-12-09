@@ -558,14 +558,14 @@ export const reconstructSentenceFromGlosses = async (glossTokens, _conversationH
   }
 
   const normalizedLang = String(lang || 'asl').toLowerCase();
+  const hasBanglaScript = /[\u0980-\u09FF]/.test(tokenArray.join(' '));
   const hasKnownBdslSign = tokenArray.some((t) => lookupSign(t)?.known);
   const hasEverydaySign = tokenArray.some((t) => BDSL_EVERYDAY_SET.has(t));
   const isBangla =
     normalizedLang === 'bdsl' ||
     normalizedLang === 'bn' ||
-    /[\u0980-\u09FF]/.test(tokenArray.join(' ')) ||
-    hasKnownBdslSign ||
-    hasEverydaySign;
+    hasBanglaScript ||
+    (normalizedLang !== 'asl' && (hasKnownBdslSign || hasEverydaySign));
 
   if (isBangla) {
     return generateContextualBengaliSentence(tokenArray);
