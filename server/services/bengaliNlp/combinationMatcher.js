@@ -53,20 +53,30 @@ export const buildMedicalClauses = (buckets, subject, flags, intent) => {
     return ['তুমি কি অসুস্থ বোধ করছো?'];
   }
 
-  // Handle explicit medical negation (e.g., না + চিকিৎসা, না + ডাক্তার, না + ওষুধ)
-  if (signals.hasNo && !hasSick && !hasWeak && conditions.length === 0) {
-    if (hasTreatment && hasDoctor) {
-      return [`${subject.subjectPossessive} এখন ডাক্তার বা চিকিৎসা প্রয়োজন নেই।`];
+  // Handle explicit medical negation (e.g., না + চিকিৎসা, না + ডাক্তার, না + ওষুধ, না + অসুস্থ, না + দুর্বল)
+  if (signals.hasNo && conditions.length === 0) {
+    if (hasSick && !hasDoctor && !hasTreatment && medicalSupplies.length === 0 && !hasWeak) {
+      if (subject.isSecondPerson) return ['তুমি কি অসুস্থ নও?'];
+      return [subject.hasFamily ? `না, ${subject.subjectNominative} অসুস্থ নন।` : 'না, আমি অসুস্থ নই।'];
     }
-    if (hasTreatment) {
-      return [`${subject.subjectPossessive} এখন চিকিৎসা প্রয়োজন নেই।`];
+    if (hasWeak && !hasDoctor && !hasTreatment && medicalSupplies.length === 0 && !hasSick) {
+      if (subject.isSecondPerson) return ['তুমি কি দুর্বল অনুভব করছো না?'];
+      return [subject.hasFamily ? `না, ${subject.subjectNominative} এখন দুর্বল নন।` : 'না, আমি এখন দুর্বল নই।'];
     }
-    if (hasDoctor) {
-      return [`${subject.subjectPossessive} এখন ডাক্তার প্রয়োজন নেই।`];
-    }
-    if (medicalSupplies.length > 0) {
-      const noSupplyText = formatNaturalList(formatDisplayItems(medicalSupplies, true));
-      return [`${subject.subjectPossessive} এখন ${noSupplyText} প্রয়োজন নেই।`];
+    if (!hasSick && !hasWeak) {
+      if (hasTreatment && hasDoctor) {
+        return [`${subject.subjectPossessive} এখন ডাক্তার বা চিকিৎসা প্রয়োজন নেই।`];
+      }
+      if (hasTreatment) {
+        return [`${subject.subjectPossessive} এখন চিকিৎসা প্রয়োজন নেই।`];
+      }
+      if (hasDoctor) {
+        return [`${subject.subjectPossessive} এখন ডাক্তার প্রয়োজন নেই।`];
+      }
+      if (medicalSupplies.length > 0) {
+        const noSupplyText = formatNaturalList(formatDisplayItems(medicalSupplies, true));
+        return [`${subject.subjectPossessive} এখন ${noSupplyText} প্রয়োজন নেই।`];
+      }
     }
   }
 
@@ -190,8 +200,12 @@ export const buildFoodClauses = (buckets, subject, intent) => {
   const staples = foods.filter((f) => f.verb !== 'খেতে চাই');
   const allItems = [...formatDisplayItems(drinks, true), ...formatDisplayItems(foods, true)];
 
-  // Explicit negation with food/eat (e.g., আমি + খাওয়া + না, খাওয়া + না)
+  // Explicit negation with food/eat (e.g., আমি + খাওয়া + না, খাওয়া + না, ক্ষুধা + না)
   if (signals.hasNo) {
+    if (signals.hasHunger && !signals.hasEat && allItems.length === 0) {
+      if (subject.isSecondPerson) return ['তোমার কি ক্ষুধা নেই?'];
+      return [subject.hasFamily ? `${subject.subjectPossessive} এখন ক্ষুধা নেই।` : 'আমার এখন ক্ষুধা নেই।'];
+    }
     if (allItems.length > 0) {
       return [
         subject.hasFamily
@@ -208,6 +222,10 @@ export const buildFoodClauses = (buckets, subject, intent) => {
 
   // Hunger state
   if (signals.hasHunger) {
+    if (signals.hasNo) {
+      if (subject.isSecondPerson) return ['তোমার কি ক্ষুধা নেই?'];
+      return [subject.hasFamily ? `${subject.subjectPossessive} এখন ক্ষুধা নেই।` : 'আমার এখন ক্ষুধা নেই।'];
+    }
     if (allItems.length > 0) {
       return [`আমার খুব ক্ষুধা লেগেছে, আমি ${formatNaturalList(allItems)} খেতে চাই।`];
     }
@@ -395,6 +413,10 @@ export const buildEverydayCourtesyClauses = (buckets, subject, intent) => {
     return ['আমি ভালো আছি, তুমি কেমন আছো?'];
   }
   if (signals.hasGood) {
+    if (signals.hasNo) {
+      if (subject.isSecondPerson) return ['তুমি কি ভালো নেই?'];
+      return [subject.hasFamily ? `না, ${subject.subjectNominative} তেমন ভালো নেই।` : 'না, আমি এখন তেমন ভালো নেই।'];
+    }
     return [subject.isSecondPerson ? 'তুমি কি ভালো আছো?' : 'আমি ভালো আছি।'];
   }
   if (signals.hasHow) {
@@ -414,9 +436,33 @@ export const buildEverydayCourtesyClauses = (buckets, subject, intent) => {
     return [subject.hasFamily ? `${subject.subjectNominative} কোথায় আছেন?` : 'তুমি এখন কোথায় আছো?'];
   }
   if (signals.hasStay) {
+    if (signals.hasNo && signals.hasNeed) {
+      if (subject.isSecondPerson) return ['তোমার এখানে থাকতে হবে না।'];
+      return [subject.hasFamily ? `${subject.subjectPossessive} এখানে থাকতে হবে না।` : 'না, আমার এখানে থাকতে হবে না।'];
+    }
+    if (signals.hasNo) {
+      if (subject.isSecondPerson) return ['তুমি কি এখানে থাকবে না?'];
+      return [subject.hasFamily ? `${subject.subjectNominative} এখানে থাকবেন না।` : 'না, আমি এখানে থাকব না।'];
+    }
+    if (signals.hasNeed) {
+      if (subject.isSecondPerson) return ['তোমার কি এখানে থাকতে হবে?'];
+      return [subject.hasFamily ? `${subject.subjectPossessive} এখানে থাকতে হবে।` : 'আমার এখানে থাকতে হবে।'];
+    }
     return [subject.isSecondPerson ? 'তুমি কি এখানেই থাকবে?' : 'আমি এখানেই থাকছি।'];
   }
   if (signals.hasGo) {
+    if (signals.hasNo && signals.hasNeed) {
+      if (subject.isSecondPerson) return ['তোমার এখন যেতে হবে না।'];
+      return [subject.hasFamily ? `${subject.subjectPossessive} এখন যেতে হবে না।` : 'না, আমার এখন যেতে হবে না।'];
+    }
+    if (signals.hasNo) {
+      if (subject.isSecondPerson) return ['তুমি কি এখন যাচ্ছো না?'];
+      return [subject.hasFamily ? `${subject.subjectNominative} এখন যাচ্ছেন না।` : 'না, আমি এখন যাচ্ছি না।'];
+    }
+    if (signals.hasNeed) {
+      if (subject.isSecondPerson) return ['তোমার কি এখন যেতে হবে?'];
+      return [subject.hasFamily ? `${subject.subjectPossessive} এখন যেতে হবে।` : 'আমার এখন যেতে হবে।'];
+    }
     return [subject.isSecondPerson ? 'তুমি কি এখন যাচ্ছো?' : 'আমি এখন যাচ্ছি।'];
   }
 
